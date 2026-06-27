@@ -1,7 +1,12 @@
 :host {
   display: block;
   min-height: 100dvh;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   color: #17202a;
   background: #f5f7fb;
 }
@@ -9,42 +14,48 @@
 .shell {
   min-height: 100dvh;
   display: grid;
-  place-items: center;
-  padding: 24px;
+  align-content: start;
+  justify-items: center;
+  gap: 28px;
+  padding: 28px;
 }
 
-.status-panel {
-  width: min(100%, 520px);
-  padding: 32px;
-  border: 1px solid #dde3ec;
-  border-radius: 8px;
-  background: #ffffff;
+.topbar {
+  width: min(100%, 1120px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: #526173;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 h1 {
-  margin: 0 0 24px;
-  font-size: 40px;
+  margin: 0;
+  font-size: 34px;
   line-height: 1.1;
 }
 
 .status-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 18px;
-  font-weight: 600;
+  gap: 10px;
+  border: 1px solid #dde3ec;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .status-dot {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
   background: #17a673;
 }
@@ -54,6 +65,19 @@ h1 {
 }
 
 .timestamp {
-  margin: 16px 0 0;
+  margin: 0;
   color: #526173;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    padding: 18px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

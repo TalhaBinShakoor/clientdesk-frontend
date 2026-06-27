@@ -1,0 +1,140 @@
+<section class="clients-layout">
+  <header class="clients-header">
+    <div>
+      <p class="eyebrow">Client CRM</p>
+      <h2>Clients</h2>
+    </div>
+
+    <button type="button" class="secondary-action" (click)="loadClients()" [disabled]="isLoading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+
+  <div class="workspace">
+    <section class="client-list" aria-label="Client list">
+      <div class="list-heading">
+        <h3>Client list</h3>
+        <button type="button" class="primary-action" (click)="startCreate()">New client</button>
+      </div>
+
+      @if (isLoading()) {
+        <p class="muted">Loading clients...</p>
+      } @else if (clients().length === 0) {
+        <p class="muted">No clients yet.</p>
+      } @else {
+        <div class="client-rows">
+          @for (client of clients(); track client.id) {
+            <button
+              type="button"
+              class="client-row"
+              [class.selected]="selectedClient()?.id === client.id"
+              (click)="selectClient(client)"
+            >
+              <span>
+                <strong>{{ client.companyName }}</strong>
+                <small>{{ client.contactName || 'No contact yet' }}</small>
+              </span>
+              <span class="status-pill" [class]="client.status.toLowerCase()">
+                {{ statusLabel(client.status) }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="client-form" aria-label="Client form">
+      <div class="form-heading">
+        <div>
+          <h3>{{ selectedTitle() }}</h3>
+          <p>{{ selectedClient() ? 'Update client details' : 'Create a new client' }}</p>
+        </div>
+
+        @if (selectedClient()) {
+          <button
+            type="button"
+            class="danger-action"
+            (click)="deleteSelectedClient()"
+            [disabled]="isSaving()"
+          >
+            Delete
+          </button>
+        }
+      </div>
+
+      <form (ngSubmit)="saveClient()">
+        <label>
+          Company name
+          <input
+            name="companyName"
+            type="text"
+            required
+            [ngModel]="form().companyName"
+            (ngModelChange)="updateField('companyName', $event)"
+          />
+        </label>
+
+        <label>
+          Contact name
+          <input
+            name="contactName"
+            type="text"
+            [ngModel]="form().contactName"
+            (ngModelChange)="updateField('contactName', $event)"
+          />
+        </label>
+
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            [ngModel]="form().email"
+            (ngModelChange)="updateField('email', $event)"
+          />
+        </label>
+
+        <label>
+          Phone
+          <input
+            name="phone"
+            type="tel"
+            [ngModel]="form().phone"
+            (ngModelChange)="updateField('phone', $event)"
+          />
+        </label>
+
+        <label>
+          Status
+          <select
+            name="status"
+            [ngModel]="form().status"
+            (ngModelChange)="updateField('status', $event)"
+          >
+            <option value="LEAD">Lead</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </label>
+
+        <label class="wide">
+          Notes
+          <textarea
+            name="notes"
+            rows="5"
+            [ngModel]="form().notes"
+            (ngModelChange)="updateField('notes', $event)"
+          ></textarea>
+        </label>
+
+        <button type="submit" class="primary-action wide" [disabled]="isSaving()">
+          {{ submitLabel() }}
+        </button>
+      </form>
+    </section>
+  </div>
+</section>

@@ -1,24 +1,24 @@
 <main class="shell">
-  <section class="status-panel">
-    <p class="eyebrow">ClientDesk</p>
-    <h1>{{ title() }}</h1>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">ClientDesk</p>
+      <h1>{{ title() }}</h1>
+    </div>
 
     @if (status(); as backendStatus) {
       <div class="status-row">
         <span class="status-dot"></span>
         <span>{{ backendStatus.service }} is {{ backendStatus.status }}</span>
       </div>
-
-      <p class="timestamp">Last checked: {{ backendStatus.timestamp }}</p>
     } @else if (error()) {
       <div class="status-row error">
         <span class="status-dot"></span>
         <span>{{ error() }}</span>
       </div>
     } @else {
-      <p class="timestamp">Checking backend status...</p>
+      <p class="timestamp">Checking backend...</p>
     }
-  </section>
+  </header>
 
-  <router-outlet />
+  <app-clients-page />
 </main>

@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
 
+import { ClientsPage } from './clients/clients-page';
 import { BackendStatus, StatusService } from './status.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [ClientsPage],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
