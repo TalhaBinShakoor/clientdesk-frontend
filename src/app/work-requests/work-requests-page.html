@@ -1,0 +1,243 @@
+<section class="requests-layout">
+  <header class="requests-header">
+    <div>
+      <p class="eyebrow">Requests and tickets</p>
+      <h2>Work requests</h2>
+    </div>
+
+    <button type="button" class="secondary-action" (click)="refreshData()" [disabled]="isLoading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+
+  <section class="filters" aria-label="Request filters">
+    <label>
+      Status
+      <select
+        name="filterStatus"
+        [ngModel]="filters().status"
+        (ngModelChange)="updateFilter('status', $event)"
+      >
+        <option value="">All statuses</option>
+        <option value="NEW">New</option>
+        <option value="IN_PROGRESS">In progress</option>
+        <option value="WAITING_ON_CLIENT">Waiting on client</option>
+        <option value="RESOLVED">Resolved</option>
+        <option value="CLOSED">Closed</option>
+      </select>
+    </label>
+
+    <label>
+      Priority
+      <select
+        name="filterPriority"
+        [ngModel]="filters().priority"
+        (ngModelChange)="updateFilter('priority', $event)"
+      >
+        <option value="">All priorities</option>
+        <option value="LOW">Low</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="HIGH">High</option>
+        <option value="URGENT">Urgent</option>
+      </select>
+    </label>
+
+    <label>
+      Client
+      <select
+        name="filterClient"
+        [ngModel]="filters().clientId"
+        (ngModelChange)="updateFilter('clientId', $event)"
+      >
+        <option value="">All clients</option>
+        @for (client of clients(); track client.id) {
+          <option [value]="client.id">{{ client.companyName }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="filter-actions">
+      <button type="button" class="primary-action" (click)="loadWorkRequests()" [disabled]="isLoading()">
+        Apply
+      </button>
+      <button type="button" class="secondary-action" (click)="resetFilters()">
+        Clear
+      </button>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <section class="request-list" aria-label="Request list">
+      <div class="list-heading">
+        <h3>Request list</h3>
+        <button type="button" class="primary-action" (click)="startCreate()">New request</button>
+      </div>
+
+      @if (isLoading()) {
+        <p class="muted">Loading requests...</p>
+      } @else if (workRequests().length === 0) {
+        <p class="muted">No requests match these filters.</p>
+      } @else {
+        <div class="request-rows">
+          @for (workRequest of workRequests(); track workRequest.id) {
+            <button
+              type="button"
+              class="request-row"
+              [class.selected]="selectedWorkRequest()?.id === workRequest.id"
+              (click)="selectWorkRequest(workRequest)"
+            >
+              <span class="request-summary">
+                <strong>{{ workRequest.title }}</strong>
+                <small>{{ workRequest.clientCompanyName }}</small>
+              </span>
+              <span class="pill-stack">
+                <span class="status-pill" [class]="workRequest.status.toLowerCase().replaceAll('_', '-')">
+                  {{ statusLabel(workRequest.status) }}
+                </span>
+                <span class="priority-pill" [class]="workRequest.priority.toLowerCase()">
+                  {{ priorityLabel(workRequest.priority) }}
+                </span>
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="request-form" aria-label="Request form">
+      <div class="form-heading">
+        <div>
+          <h3>{{ selectedTitle() }}</h3>
+          <p>{{ selectedWorkRequest() ? 'Update request details' : 'Create a client request' }}</p>
+        </div>
+
+        @if (selectedWorkRequest()) {
+          <button
+            type="button"
+            class="danger-action"
+            (click)="deleteSelectedWorkRequest()"
+            [disabled]="isSaving()"
+          >
+            Delete
+          </button>
+        }
+      </div>
+
+      @if (selectedWorkRequest()) {
+        <div class="status-actions" aria-label="Status actions">
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('IN_PROGRESS')" [disabled]="isSaving()">
+            Start
+          </button>
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('WAITING_ON_CLIENT')" [disabled]="isSaving()">
+            Waiting
+          </button>
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('RESOLVED')" [disabled]="isSaving()">
+            Resolve
+          </button>
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('CLOSED')" [disabled]="isSaving()">
+            Close
+          </button>
+        </div>
+      }
+
+      <form (ngSubmit)="saveWorkRequest()">
+        <label>
+          Client
+          <select
+            name="clientId"
+            required
+            [ngModel]="form().clientId"
+            (ngModelChange)="updateField('clientId', $event)"
+          >
+            <option value="" disabled>Select client</option>
+            @for (client of clients(); track client.id) {
+              <option [value]="client.id">{{ client.companyName }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Title
+          <input
+            name="title"
+            type="text"
+            required
+            [ngModel]="form().title"
+            (ngModelChange)="updateField('title', $event)"
+          />
+        </label>
+
+        <label>
+          Status
+          <select
+            name="status"
+            [ngModel]="form().status"
+            (ngModelChange)="updateField('status', $event)"
+          >
+            <option value="NEW">New</option>
+            <option value="IN_PROGRESS">In progress</option>
+            <option value="WAITING_ON_CLIENT">Waiting on client</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+        </label>
+
+        <label>
+          Priority
+          <select
+            name="priority"
+            [ngModel]="form().priority"
+            (ngModelChange)="updateField('priority', $event)"
+          >
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+            <option value="URGENT">Urgent</option>
+          </select>
+        </label>
+
+        <label>
+          Requested by
+          <input
+            name="requestedBy"
+            type="text"
+            [ngModel]="form().requestedBy"
+            (ngModelChange)="updateField('requestedBy', $event)"
+          />
+        </label>
+
+        <label>
+          Due date
+          <input
+            name="dueDate"
+            type="text"
+            inputmode="numeric"
+            maxlength="10"
+            pattern="\d{4}-\d{2}-\d{2}"
+            placeholder="YYYY-MM-DD"
+            [ngModel]="form().dueDate"
+            (ngModelChange)="updateDueDate($event)"
+          />
+        </label>
+
+        <label class="wide">
+          Description
+          <textarea
+            name="description"
+            rows="5"
+            [ngModel]="form().description"
+            (ngModelChange)="updateField('description', $event)"
+          ></textarea>
+        </label>
+
+        <button type="submit" class="primary-action wide" [disabled]="isSaving() || clients().length === 0">
+          {{ submitLabel() }}
+        </button>
+      </form>
+    </section>
+  </div>
+</section>

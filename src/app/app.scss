@@ -1,6 +1,7 @@
 :host {
   display: block;
   min-height: 100dvh;
+  overflow-x: hidden;
   font-family:
     Inter,
     -apple-system,
@@ -8,24 +9,36 @@
     'Segoe UI',
     sans-serif;
   color: #17202a;
-  background: #f5f7fb;
+  background: #f4f6fa;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 .shell {
+  width: 100%;
+  max-width: 1280px;
   min-height: 100dvh;
+  margin: 0 auto;
   display: grid;
   align-content: start;
-  justify-items: center;
-  gap: 28px;
-  padding: 28px;
+  justify-items: stretch;
+  gap: 40px;
+  padding: 40px 32px 64px;
 }
 
 .topbar {
-  width: min(100%, 1120px);
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 24px;
+  border-bottom: 1px solid #dde3ec;
+  padding-bottom: 28px;
 }
 
 .eyebrow {
@@ -37,18 +50,20 @@
 
 h1 {
   margin: 0;
-  font-size: 34px;
+  font-size: 38px;
   line-height: 1.1;
 }
 
 .status-row {
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
   border: 1px solid #dde3ec;
   border-radius: 8px;
   background: #ffffff;
-  padding: 10px 12px;
+  box-shadow: 0 10px 24px rgb(23 32 42 / 5%);
+  padding: 11px 14px;
   font-size: 14px;
   font-weight: 700;
 }
@@ -71,13 +86,35 @@ h1 {
   font-weight: 700;
 }
 
+.status-row span:last-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1180px) {
+  .shell {
+    padding-inline: 24px;
+  }
+}
+
 @media (max-width: 720px) {
   .shell {
-    padding: 18px;
+    gap: 28px;
+    padding: 22px 16px 40px;
   }
 
   .topbar {
     align-items: flex-start;
     flex-direction: column;
+    gap: 16px;
+    padding-bottom: 22px;
+  }
+
+  h1 {
+    font-size: 32px;
+  }
+
+  .status-row {
+    width: 100%;
+    justify-content: center;
   }
 }

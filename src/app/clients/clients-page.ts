@@ -132,6 +132,12 @@ export class ClientsPage {
       return;
     }
 
+    const confirmed = window.confirm(`Delete ${selected.companyName}? This cannot be undone.`);
+
+    if (!confirmed) {
+      return;
+    }
+
     this.isSaving.set(true);
     this.error.set(null);
 

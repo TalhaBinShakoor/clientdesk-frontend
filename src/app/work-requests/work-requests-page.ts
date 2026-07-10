@@ -1,0 +1,355 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { Client, ClientService } from '../client.service';
+import {
+  WorkRequest,
+  WorkRequestCreateRequest,
+  WorkRequestFilters,
+  WorkRequestPriority,
+  WorkRequestService,
+  WorkRequestStatus,
+} from '../work-request.service';
+
+type WorkRequestForm = WorkRequestCreateRequest;
+
+@Component({
+  selector: 'app-work-requests-page',
+  imports: [FormsModule],
+  templateUrl: './work-requests-page.html',
+  styleUrl: './work-requests-page.scss',
+})
+export class WorkRequestsPage {
+  protected readonly clients = signal<Client[]>([]);
+  protected readonly workRequests = signal<WorkRequest[]>([]);
+  protected readonly selectedWorkRequest = signal<WorkRequest | null>(null);
+  protected readonly filters = signal<WorkRequestFilters>({
+    status: '',
+    priority: '',
+    clientId: '',
+  });
+  protected readonly isLoading = signal(false);
+  protected readonly isSaving = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly form = signal<WorkRequestForm>({
+    clientId: '',
+    title: '',
+    description: '',
+    status: 'NEW',
+    priority: 'MEDIUM',
+    requestedBy: '',
+    dueDate: '',
+  });
+
+  protected readonly selectedTitle = computed(
+    () => this.selectedWorkRequest()?.title ?? 'New request',
+  );
+  protected readonly submitLabel = computed(() => {
+    if (this.isSaving()) {
+      return this.selectedWorkRequest() ? 'Updating...' : 'Creating...';
+    }
+
+    return this.selectedWorkRequest() ? 'Update request' : 'Create request';
+  });
+
+  private readonly clientService = inject(ClientService);
+  private readonly workRequestService = inject(WorkRequestService);
+
+  constructor() {
+    this.refreshData();
+  }
+
+  protected refreshData(): void {
+    this.loadClients();
+    this.loadWorkRequests();
+  }
+
+  protected loadWorkRequests(): void {
+    this.isLoading.set(true);
+    this.error.set(null);
+
+    this.workRequestService.findAll(this.normalizedFilters()).subscribe({
+      next: (workRequests) => {
+        this.workRequests.set(workRequests);
+        this.isLoading.set(false);
+
+        const selected = this.selectedWorkRequest();
+        if (selected) {
+          this.selectedWorkRequest.set(
+            workRequests.find((workRequest) => workRequest.id === selected.id) ?? selected,
+          );
+        }
+      },
+      error: () => {
+        this.error.set('Requests could not be loaded.');
+        this.isLoading.set(false);
+      },
+    });
+  }
+
+  protected loadClients(): void {
+    this.clientService.findAll().subscribe({
+      next: (clients) => {
+        this.clients.set(clients);
+
+        if (!this.form().clientId && clients.length > 0) {
+          this.updateField('clientId', clients[0].id);
+        }
+      },
+      error: () => this.error.set('Clients could not be loaded.'),
+    });
+  }
+
+  protected startCreate(): void {
+    this.selectedWorkRequest.set(null);
+    this.form.set({
+      clientId: this.clients()[0]?.id ?? '',
+      title: '',
+      description: '',
+      status: 'NEW',
+      priority: 'MEDIUM',
+      requestedBy: '',
+      dueDate: '',
+    });
+  }
+
+  protected selectWorkRequest(workRequest: WorkRequest): void {
+    this.selectedWorkRequest.set(workRequest);
+    this.form.set({
+      clientId: workRequest.clientId,
+      title: workRequest.title,
+      description: workRequest.description ?? '',
+      status: workRequest.status,
+      priority: workRequest.priority,
+      requestedBy: workRequest.requestedBy ?? '',
+      dueDate: workRequest.dueDate ?? '',
+    });
+  }
+
+  protected saveWorkRequest(): void {
+    const request = this.normalizedRequest();
+    const validationError = this.validateRequest(request);
+
+    if (validationError) {
+      this.error.set(validationError);
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.error.set(null);
+
+    const selected = this.selectedWorkRequest();
+    const save = selected
+      ? this.workRequestService.update(selected.id, request)
+      : this.workRequestService.create(request);
+
+    save.subscribe({
+      next: (workRequest) => {
+        this.isSaving.set(false);
+        this.selectedWorkRequest.set(workRequest);
+        this.form.set({
+          clientId: workRequest.clientId,
+          title: workRequest.title,
+          description: workRequest.description ?? '',
+          status: workRequest.status,
+          priority: workRequest.priority,
+          requestedBy: workRequest.requestedBy ?? '',
+          dueDate: workRequest.dueDate ?? '',
+        });
+        this.keepActiveFiltersAligned(workRequest);
+        this.loadWorkRequests();
+      },
+      error: () => {
+        this.error.set('Request could not be saved.');
+        this.isSaving.set(false);
+      },
+    });
+  }
+
+  protected updateSelectedStatus(status: WorkRequestStatus): void {
+    const selected = this.selectedWorkRequest();
+
+    if (!selected) {
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.error.set(null);
+
+    this.workRequestService.updateStatus(selected.id, status).subscribe({
+      next: (workRequest) => {
+        this.isSaving.set(false);
+        this.selectedWorkRequest.set(workRequest);
+        this.updateField('status', workRequest.status);
+        this.keepActiveFiltersAligned(workRequest);
+        this.loadWorkRequests();
+      },
+      error: () => {
+        this.error.set('Request status could not be updated.');
+        this.isSaving.set(false);
+      },
+    });
+  }
+
+  protected deleteSelectedWorkRequest(): void {
+    const selected = this.selectedWorkRequest();
+
+    if (!selected) {
+      return;
+    }
+
+    const confirmed = window.confirm(`Delete ${selected.title}? This cannot be undone.`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.error.set(null);
+
+    this.workRequestService.delete(selected.id).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.startCreate();
+        this.loadWorkRequests();
+      },
+      error: () => {
+        this.error.set('Request could not be deleted.');
+        this.isSaving.set(false);
+      },
+    });
+  }
+
+  protected updateField<K extends keyof WorkRequestForm>(field: K, value: WorkRequestForm[K]): void {
+    this.form.update((form) => ({
+      ...form,
+      [field]: value,
+    }));
+  }
+
+  protected updateDueDate(value: string): void {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 4)}-${digits.slice(4)}`;
+    }
+
+    if (digits.length > 6) {
+      formatted = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+    }
+
+    this.updateField('dueDate', formatted);
+  }
+
+  protected updateFilter<K extends keyof WorkRequestFilters>(field: K, value: WorkRequestFilters[K]): void {
+    this.filters.update((filters) => ({
+      ...filters,
+      [field]: value,
+    }));
+  }
+
+  protected resetFilters(): void {
+    this.filters.set({
+      status: '',
+      priority: '',
+      clientId: '',
+    });
+    this.loadWorkRequests();
+  }
+
+  protected statusLabel(status: WorkRequestStatus): string {
+    const labels: Record<WorkRequestStatus, string> = {
+      NEW: 'New',
+      IN_PROGRESS: 'In progress',
+      WAITING_ON_CLIENT: 'Waiting on client',
+      RESOLVED: 'Resolved',
+      CLOSED: 'Closed',
+    };
+
+    return labels[status];
+  }
+
+  protected priorityLabel(priority: WorkRequestPriority): string {
+    const labels: Record<WorkRequestPriority, string> = {
+      LOW: 'Low',
+      MEDIUM: 'Medium',
+      HIGH: 'High',
+      URGENT: 'Urgent',
+    };
+
+    return labels[priority];
+  }
+
+  private normalizedRequest(): WorkRequestForm {
+    const form = this.form();
+
+    return {
+      clientId: form.clientId,
+      title: form.title.trim(),
+      description: this.emptyToNull(form.description),
+      status: form.status,
+      priority: form.priority,
+      requestedBy: this.emptyToNull(form.requestedBy),
+      dueDate: this.emptyToNull(form.dueDate),
+    };
+  }
+
+  private normalizedFilters(): WorkRequestFilters {
+    const filters = this.filters();
+
+    return {
+      status: filters.status || undefined,
+      priority: filters.priority || undefined,
+      clientId: filters.clientId || undefined,
+    };
+  }
+
+  private validateRequest(request: WorkRequestForm): string | null {
+    if (!request.clientId) {
+      return 'Client is required.';
+    }
+
+    if (!request.title) {
+      return 'Request title is required.';
+    }
+
+    if (request.dueDate && !this.isValidDueDate(request.dueDate)) {
+      return 'Due date must use YYYY-MM-DD with a valid 4-digit year.';
+    }
+
+    return null;
+  }
+
+  private keepActiveFiltersAligned(workRequest: WorkRequest): void {
+    this.filters.update((filters) => ({
+      status: filters.status && filters.status !== workRequest.status ? workRequest.status : filters.status,
+      priority:
+        filters.priority && filters.priority !== workRequest.priority
+          ? workRequest.priority
+          : filters.priority,
+      clientId: filters.clientId && filters.clientId !== workRequest.clientId ? workRequest.clientId : filters.clientId,
+    }));
+  }
+
+  private isValidDueDate(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return false;
+    }
+
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    );
+  }
+
+  private emptyToNull(value: string | null): string | null {
+    const trimmed = value?.trim() ?? '';
+    return trimmed.length > 0 ? trimmed : null;
+  }
+}
