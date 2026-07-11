@@ -1,0 +1,90 @@
+<section class="dashboard-layout">
+  <header class="dashboard-header">
+    <div>
+      <p class="eyebrow">Dashboard</p>
+      <h2>Today at ClientDesk</h2>
+    </div>
+
+    <button type="button" class="secondary-action" (click)="loadDashboard()" [disabled]="isLoading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+
+  <section class="metric-grid" aria-label="Dashboard metrics">
+    <article class="metric-card">
+      <span>Active clients</span>
+      <strong>{{ activeClients() }}</strong>
+    </article>
+
+    <article class="metric-card">
+      <span>Open requests</span>
+      <strong>{{ openRequests().length }}</strong>
+    </article>
+
+    <article class="metric-card">
+      <span>Urgent requests</span>
+      <strong>{{ urgentRequests() }}</strong>
+    </article>
+
+    <article class="metric-card">
+      <span>Overdue tasks</span>
+      <strong>0</strong>
+    </article>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h3>Open requests</h3>
+          <p>Work that still needs attention</p>
+        </div>
+
+        <a class="panel-link" routerLink="/requests">View all</a>
+      </div>
+
+      @if (isLoading()) {
+        <p class="muted">Loading dashboard...</p>
+      } @else if (openRequestPreview().length === 0) {
+        <div class="empty-state">
+          <h4>All caught up</h4>
+          <p>New, in-progress, and waiting requests will appear here.</p>
+        </div>
+      } @else {
+        <div class="request-list">
+          @for (request of openRequestPreview(); track request.id) {
+            <article class="request-row">
+              <span>
+                <strong>{{ request.title }}</strong>
+                <small>{{ request.clientCompanyName }}</small>
+              </span>
+              <span class="priority-pill" [class]="request.priority.toLowerCase()">
+                {{ priorityLabel(request.priority) }}
+              </span>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h3>Recent activity</h3>
+          <p>Client and request updates</p>
+        </div>
+      </div>
+
+      <div class="activity-list">
+        <div class="empty-state">
+          <h4>No activity yet</h4>
+          <p>Request updates, client changes, and comments will appear here as the app grows.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>

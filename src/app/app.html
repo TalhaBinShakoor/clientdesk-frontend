@@ -1,25 +1,50 @@
-<main class="shell">
-  <header class="topbar">
-    <div>
-      <p class="eyebrow">ClientDesk</p>
-      <h1>{{ title() }}</h1>
-    </div>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Primary navigation">
+    <a class="brand" routerLink="/" aria-label="ClientDesk dashboard">
+      <span class="brand-mark">CD</span>
+      <span>
+        <strong>{{ title() }}</strong>
+        <small>Client workspace</small>
+      </span>
+    </a>
 
-    @if (status(); as backendStatus) {
-      <div class="status-row">
-        <span class="status-dot"></span>
-        <span>{{ backendStatus.service }} is {{ backendStatus.status }}</span>
-      </div>
-    } @else if (error()) {
-      <div class="status-row error">
-        <span class="status-dot"></span>
-        <span>{{ error() }}</span>
-      </div>
-    } @else {
-      <p class="timestamp">Checking backend...</p>
-    }
-  </header>
+    <nav class="nav-links">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        Dashboard
+      </a>
+      <a routerLink="/clients" routerLinkActive="active">Clients</a>
+      <a routerLink="/requests" routerLinkActive="active">Requests</a>
+    </nav>
+  </aside>
 
-  <app-clients-page />
-  <app-work-requests-page />
-</main>
+  <div class="main-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Admin dashboard</p>
+        <h1>ClientDesk workspace</h1>
+      </div>
+
+      @if (status(); as backendStatus) {
+        <div class="status-row">
+          <span class="status-dot"></span>
+          <span>{{ backendStatus.service }} is {{ backendStatus.status }}</span>
+        </div>
+      } @else if (error()) {
+        <div class="status-row error">
+          <span class="status-dot"></span>
+          <span>{{ error() }}</span>
+        </div>
+      } @else {
+        <p class="timestamp">Checking backend...</p>
+      }
+    </header>
+
+    <main class="page-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

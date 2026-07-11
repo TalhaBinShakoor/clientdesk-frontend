@@ -1,3 +1,27 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { ClientsPage } from './clients/clients-page';
+import { DashboardPage } from './dashboard/dashboard-page';
+import { WorkRequestsPage } from './work-requests/work-requests-page';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: DashboardPage,
+    title: 'Dashboard | ClientDesk',
+  },
+  {
+    path: 'clients',
+    component: ClientsPage,
+    title: 'Clients | ClientDesk',
+  },
+  {
+    path: 'requests',
+    component: WorkRequestsPage,
+    title: 'Requests | ClientDesk',
+  },
+  {
+    path: '**',
+    redirectTo: '',
+  },
+];

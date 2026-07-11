@@ -1,12 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
-import { ClientsPage } from './clients/clients-page';
 import { BackendStatus, StatusService } from './status.service';
-import { WorkRequestsPage } from './work-requests/work-requests-page';
 
 @Component({
   selector: 'app-root',
-  imports: [ClientsPage, WorkRequestsPage],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
