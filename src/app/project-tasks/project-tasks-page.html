@@ -1,0 +1,234 @@
+<section class="tasks-layout">
+  <header class="tasks-header">
+    <div>
+      <p class="eyebrow">Delivery tasks</p>
+      <h2>Project tasks</h2>
+    </div>
+
+    <button type="button" class="secondary-action" (click)="refreshData()" [disabled]="isLoading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+
+  <section class="filters" aria-label="Task filters">
+    <label>
+      Status
+      <select
+        name="filterStatus"
+        [ngModel]="filters().status"
+        (ngModelChange)="updateFilter('status', $event)"
+      >
+        <option value="">All statuses</option>
+        <option value="TODO">To do</option>
+        <option value="IN_PROGRESS">In progress</option>
+        <option value="BLOCKED">Blocked</option>
+        <option value="DONE">Done</option>
+      </select>
+    </label>
+
+    <label>
+      Assignee
+      <input
+        name="filterAssignee"
+        type="text"
+        [ngModel]="filters().assignee"
+        (ngModelChange)="updateFilter('assignee', $event)"
+      />
+    </label>
+
+    <label>
+      Work request
+      <select
+        name="filterWorkRequest"
+        [ngModel]="filters().workRequestId"
+        (ngModelChange)="updateFilter('workRequestId', $event)"
+      >
+        <option value="">All requests</option>
+        @for (workRequest of workRequests(); track workRequest.id) {
+          <option [value]="workRequest.id">{{ workRequest.title }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="filter-actions">
+      <button type="button" class="primary-action" (click)="loadProjectTasks()" [disabled]="isLoading()">
+        Apply
+      </button>
+      <button type="button" class="secondary-action" (click)="resetFilters()">
+        Clear
+      </button>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <section class="task-board" aria-label="Task board">
+      <div class="list-heading">
+        <h3>Task board</h3>
+        <button type="button" class="primary-action" (click)="startCreate()">New task</button>
+      </div>
+
+      @if (isLoading()) {
+        <p class="muted">Loading tasks...</p>
+      } @else if (projectTasks().length === 0) {
+        <p class="muted">No tasks match these filters.</p>
+      } @else {
+        <div class="board-columns">
+          @for (status of statusColumns; track status) {
+            <section class="board-column">
+              <header>
+                <h4>{{ statusLabel(status) }}</h4>
+                <span>{{ tasksByStatus(status).length }}</span>
+              </header>
+
+              <div class="task-stack">
+                @for (projectTask of tasksByStatus(status); track projectTask.id) {
+                  <button
+                    type="button"
+                    class="task-card"
+                    [class.selected]="selectedProjectTask()?.id === projectTask.id"
+                    (click)="selectProjectTask(projectTask)"
+                  >
+                    <span class="task-summary">
+                      <strong>{{ projectTask.title }}</strong>
+                      <small>{{ projectTask.workRequestTitle }}</small>
+                      <small>{{ projectTask.clientCompanyName }}</small>
+                    </span>
+                    <span class="task-meta">
+                      <span class="status-pill" [class]="projectTask.status.toLowerCase().replaceAll('_', '-')">
+                        {{ statusLabel(projectTask.status) }}
+                      </span>
+                      @if (projectTask.assignee) {
+                        <small>{{ projectTask.assignee }}</small>
+                      }
+                    </span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="task-form" aria-label="Task form">
+      <div class="form-heading">
+        <div>
+          <h3>{{ selectedTitle() }}</h3>
+          <p>{{ selectedProjectTask() ? 'Update delivery task' : 'Create a delivery task' }}</p>
+        </div>
+
+        @if (selectedProjectTask()) {
+          <button
+            type="button"
+            class="danger-action"
+            (click)="deleteSelectedProjectTask()"
+            [disabled]="isSaving()"
+          >
+            Delete
+          </button>
+        }
+      </div>
+
+      @if (selectedProjectTask()) {
+        <div class="status-actions" aria-label="Status actions">
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('TODO')" [disabled]="isSaving()">
+            Reopen
+          </button>
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('IN_PROGRESS')" [disabled]="isSaving()">
+            Start
+          </button>
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('BLOCKED')" [disabled]="isSaving()">
+            Block
+          </button>
+          <button type="button" class="secondary-action" (click)="updateSelectedStatus('DONE')" [disabled]="isSaving()">
+            Complete
+          </button>
+        </div>
+      }
+
+      <form (ngSubmit)="saveProjectTask()">
+        <label class="wide">
+          Work request
+          <select
+            name="workRequestId"
+            required
+            [ngModel]="form().workRequestId"
+            (ngModelChange)="updateField('workRequestId', $event)"
+          >
+            <option value="" disabled>Select request</option>
+            @for (workRequest of workRequests(); track workRequest.id) {
+              <option [value]="workRequest.id">{{ workRequest.title }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Title
+          <input
+            name="title"
+            type="text"
+            required
+            [ngModel]="form().title"
+            (ngModelChange)="updateField('title', $event)"
+          />
+        </label>
+
+        <label>
+          Status
+          <select
+            name="status"
+            [ngModel]="form().status"
+            (ngModelChange)="updateField('status', $event)"
+          >
+            <option value="TODO">To do</option>
+            <option value="IN_PROGRESS">In progress</option>
+            <option value="BLOCKED">Blocked</option>
+            <option value="DONE">Done</option>
+          </select>
+        </label>
+
+        <label>
+          Assignee
+          <input
+            name="assignee"
+            type="text"
+            [ngModel]="form().assignee"
+            (ngModelChange)="updateField('assignee', $event)"
+          />
+        </label>
+
+        <label>
+          Due date
+          <input
+            name="dueDate"
+            type="text"
+            inputmode="numeric"
+            maxlength="10"
+            pattern="\d{4}-\d{2}-\d{2}"
+            placeholder="YYYY-MM-DD"
+            [ngModel]="form().dueDate"
+            (ngModelChange)="updateDueDate($event)"
+          />
+        </label>
+
+        <label class="wide">
+          Description
+          <textarea
+            name="description"
+            rows="5"
+            [ngModel]="form().description"
+            (ngModelChange)="updateField('description', $event)"
+          ></textarea>
+        </label>
+
+        <button type="submit" class="primary-action wide" [disabled]="isSaving() || workRequests().length === 0">
+          {{ submitLabel() }}
+        </button>
+      </form>
+    </section>
+  </div>
+</section>

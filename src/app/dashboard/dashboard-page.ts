@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { Client, ClientService } from '../client.service';
+import { ProjectTask, ProjectTaskService } from '../project-task.service';
 import {
   WorkRequest,
   WorkRequestPriority,
@@ -18,6 +19,7 @@ import {
 export class DashboardPage {
   protected readonly clients = signal<Client[]>([]);
   protected readonly workRequests = signal<WorkRequest[]>([]);
+  protected readonly projectTasks = signal<ProjectTask[]>([]);
   protected readonly isLoading = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -35,9 +37,21 @@ export class DashboardPage {
     () => this.openRequests().filter((request) => request.priority === 'URGENT').length,
   );
 
+  protected readonly overdueTasks = computed(() => {
+    const today = this.todayIsoDate();
+
+    return this.projectTasks().filter(
+      (projectTask) =>
+        projectTask.status !== 'DONE' &&
+        projectTask.dueDate !== null &&
+        projectTask.dueDate < today,
+    );
+  });
+
   protected readonly openRequestPreview = computed(() => this.openRequests().slice(0, 5));
 
   private readonly clientService = inject(ClientService);
+  private readonly projectTaskService = inject(ProjectTaskService);
   private readonly workRequestService = inject(WorkRequestService);
 
   constructor() {
@@ -50,10 +64,12 @@ export class DashboardPage {
 
     forkJoin({
       clients: this.clientService.findAll(),
+      projectTasks: this.projectTaskService.findAll(),
       workRequests: this.workRequestService.findAll(),
     }).subscribe({
-      next: ({ clients, workRequests }) => {
+      next: ({ clients, projectTasks, workRequests }) => {
         this.clients.set(clients);
+        this.projectTasks.set(projectTasks);
         this.workRequests.set(workRequests);
         this.isLoading.set(false);
       },
@@ -73,5 +89,14 @@ export class DashboardPage {
     };
 
     return labels[priority];
+  }
+
+  private todayIsoDate(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
   }
 }

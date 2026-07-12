@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { ClientsPage } from './clients/clients-page';
 import { DashboardPage } from './dashboard/dashboard-page';
+import { ProjectTasksPage } from './project-tasks/project-tasks-page';
 import { WorkRequestsPage } from './work-requests/work-requests-page';
 
 export const routes: Routes = [
@@ -19,6 +20,11 @@ export const routes: Routes = [
     path: 'requests',
     component: WorkRequestsPage,
     title: 'Requests | ClientDesk',
+  },
+  {
+    path: 'tasks',
+    component: ProjectTasksPage,
+    title: 'Tasks | ClientDesk',
   },
   {
     path: '**',

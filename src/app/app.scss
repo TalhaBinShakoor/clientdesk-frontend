@@ -19,15 +19,18 @@
 }
 
 .app-shell {
+  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
 }
 
 .sidebar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 280px;
   height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -97,6 +100,7 @@
 }
 
 .main-shell {
+  grid-column: 2;
   min-width: 0;
   display: grid;
   align-content: start;
@@ -175,6 +179,10 @@ h1 {
     grid-template-columns: 240px minmax(0, 1fr);
   }
 
+  .sidebar {
+    width: 240px;
+  }
+
   .main-shell {
     padding-inline: 24px;
   }
@@ -187,7 +195,9 @@ h1 {
 
   .sidebar {
     position: static;
+    width: auto;
     height: auto;
+    overflow: visible;
     gap: 18px;
     border-right: 0;
     border-bottom: 1px solid #dde3ec;
@@ -195,7 +205,7 @@ h1 {
   }
 
   .nav-links {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .nav-links a {
@@ -204,6 +214,7 @@ h1 {
   }
 
   .main-shell {
+    grid-column: auto;
     gap: 24px;
     padding: 22px 16px 40px;
   }
