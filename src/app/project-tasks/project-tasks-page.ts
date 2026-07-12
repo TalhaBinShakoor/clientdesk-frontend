@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { Comment, CommentService } from '../comment.service';
 import {
   ProjectTask,
   ProjectTaskCreateRequest,
@@ -11,6 +12,10 @@ import {
 import { WorkRequest, WorkRequestService } from '../work-request.service';
 
 type ProjectTaskForm = ProjectTaskCreateRequest;
+type CommentForm = {
+  authorName: string;
+  body: string;
+};
 
 @Component({
   selector: 'app-project-tasks-page',
@@ -21,6 +26,7 @@ type ProjectTaskForm = ProjectTaskCreateRequest;
 export class ProjectTasksPage {
   protected readonly workRequests = signal<WorkRequest[]>([]);
   protected readonly projectTasks = signal<ProjectTask[]>([]);
+  protected readonly taskComments = signal<Comment[]>([]);
   protected readonly selectedProjectTask = signal<ProjectTask | null>(null);
   protected readonly filters = signal<ProjectTaskFilters>({
     status: '',
@@ -29,6 +35,8 @@ export class ProjectTasksPage {
   });
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
+  protected readonly isLoadingComments = signal(false);
+  protected readonly isSavingComment = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = signal<ProjectTaskForm>({
@@ -38,6 +46,10 @@ export class ProjectTasksPage {
     status: 'TODO',
     assignee: '',
     dueDate: '',
+  });
+  protected readonly commentForm = signal<CommentForm>({
+    authorName: 'Admin',
+    body: '',
   });
 
   protected readonly statusColumns: ProjectTaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE'];
@@ -53,6 +65,7 @@ export class ProjectTasksPage {
     return this.selectedProjectTask() ? 'Update task' : 'Create task';
   });
 
+  private readonly commentService = inject(CommentService);
   private readonly projectTaskService = inject(ProjectTaskService);
   private readonly workRequestService = inject(WorkRequestService);
 
@@ -63,6 +76,11 @@ export class ProjectTasksPage {
   protected refreshData(): void {
     this.loadWorkRequests();
     this.loadProjectTasks();
+
+    const selected = this.selectedProjectTask();
+    if (selected) {
+      this.loadTaskComments(selected.id);
+    }
   }
 
   protected loadProjectTasks(): void {
@@ -103,6 +121,7 @@ export class ProjectTasksPage {
 
   protected startCreate(): void {
     this.selectedProjectTask.set(null);
+    this.taskComments.set([]);
     this.form.set({
       workRequestId: this.workRequests()[0]?.id ?? '',
       title: '',
@@ -115,6 +134,7 @@ export class ProjectTasksPage {
 
   protected selectProjectTask(projectTask: ProjectTask): void {
     this.selectedProjectTask.set(projectTask);
+    this.loadTaskComments(projectTask.id);
     this.form.set({
       workRequestId: projectTask.workRequestId,
       title: projectTask.title,
@@ -156,6 +176,7 @@ export class ProjectTasksPage {
         });
         this.keepActiveFiltersAligned(projectTask);
         this.loadProjectTasks();
+        this.loadTaskComments(projectTask.id);
       },
       error: () => {
         this.error.set('Task could not be saved.');
@@ -181,6 +202,7 @@ export class ProjectTasksPage {
         this.updateField('status', projectTask.status);
         this.keepActiveFiltersAligned(projectTask);
         this.loadProjectTasks();
+        this.loadTaskComments(projectTask.id);
       },
       error: () => {
         this.error.set('Task status could not be updated.');
@@ -223,6 +245,56 @@ export class ProjectTasksPage {
       ...form,
       [field]: value,
     }));
+  }
+
+  protected updateCommentField<K extends keyof CommentForm>(field: K, value: CommentForm[K]): void {
+    this.commentForm.update((form) => ({
+      ...form,
+      [field]: value,
+    }));
+  }
+
+  protected addComment(): void {
+    const selected = this.selectedProjectTask();
+    const authorName = this.commentForm().authorName.trim();
+    const body = this.commentForm().body.trim();
+
+    if (!selected) {
+      return;
+    }
+
+    if (!authorName) {
+      this.error.set('Comment author is required.');
+      return;
+    }
+
+    if (!body) {
+      this.error.set('Comment body is required.');
+      return;
+    }
+
+    this.isSavingComment.set(true);
+    this.error.set(null);
+
+    this.commentService.create({
+      workRequestId: null,
+      projectTaskId: selected.id,
+      authorName,
+      body,
+    }).subscribe({
+      next: () => {
+        this.isSavingComment.set(false);
+        this.commentForm.set({
+          authorName,
+          body: '',
+        });
+        this.loadTaskComments(selected.id);
+      },
+      error: () => {
+        this.error.set('Comment could not be saved.');
+        this.isSavingComment.set(false);
+      },
+    });
   }
 
   protected updateDueDate(value: string): void {
@@ -269,6 +341,13 @@ export class ProjectTasksPage {
     };
 
     return labels[status];
+  }
+
+  protected formatDateTime(value: string): string {
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 
   private normalizedRequest(): ProjectTaskForm {
@@ -342,5 +421,20 @@ export class ProjectTasksPage {
   private emptyToNull(value: string | null): string | null {
     const trimmed = value?.trim() ?? '';
     return trimmed.length > 0 ? trimmed : null;
+  }
+
+  private loadTaskComments(projectTaskId: string): void {
+    this.isLoadingComments.set(true);
+
+    this.commentService.findAll({ projectTaskId }).subscribe({
+      next: (comments) => {
+        this.taskComments.set(comments);
+        this.isLoadingComments.set(false);
+      },
+      error: () => {
+        this.error.set('Task comments could not be loaded.');
+        this.isLoadingComments.set(false);
+      },
+    });
   }
 }

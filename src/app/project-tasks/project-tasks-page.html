@@ -229,6 +229,61 @@
           {{ submitLabel() }}
         </button>
       </form>
+
+      @if (selectedProjectTask()) {
+        <section class="comments-panel" aria-label="Task comments">
+          <div class="section-heading">
+            <h4>Comments</h4>
+            <span>{{ taskComments().length }}</span>
+          </div>
+
+          <form class="comment-form" (ngSubmit)="addComment()">
+            <label>
+              Author
+              <input
+                name="taskCommentAuthor"
+                type="text"
+                required
+                [ngModel]="commentForm().authorName"
+                (ngModelChange)="updateCommentField('authorName', $event)"
+              />
+            </label>
+
+            <label>
+              Comment
+              <textarea
+                name="taskCommentBody"
+                rows="3"
+                required
+                [ngModel]="commentForm().body"
+                (ngModelChange)="updateCommentField('body', $event)"
+              ></textarea>
+            </label>
+
+            <button type="submit" class="primary-action" [disabled]="isSavingComment()">
+              {{ isSavingComment() ? 'Adding...' : 'Add comment' }}
+            </button>
+          </form>
+
+          @if (isLoadingComments()) {
+            <p class="muted">Loading comments...</p>
+          } @else if (taskComments().length === 0) {
+            <p class="muted">No comments yet.</p>
+          } @else {
+            <div class="comment-list">
+              @for (comment of taskComments(); track comment.id) {
+                <article class="comment-item">
+                  <header>
+                    <strong>{{ comment.authorName }}</strong>
+                    <small>{{ formatDateTime(comment.createdAt) }}</small>
+                  </header>
+                  <p>{{ comment.body }}</p>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
     </section>
   </div>
 </section>

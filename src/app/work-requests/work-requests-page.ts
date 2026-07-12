@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { ActivityEvent, ActivityEventService, ActivityEventType } from '../activity-event.service';
 import { Client, ClientService } from '../client.service';
+import { Comment, CommentService } from '../comment.service';
 import {
   WorkRequest,
   WorkRequestCreateRequest,
@@ -12,6 +14,10 @@ import {
 } from '../work-request.service';
 
 type WorkRequestForm = WorkRequestCreateRequest;
+type CommentForm = {
+  authorName: string;
+  body: string;
+};
 
 @Component({
   selector: 'app-work-requests-page',
@@ -22,6 +28,8 @@ type WorkRequestForm = WorkRequestCreateRequest;
 export class WorkRequestsPage {
   protected readonly clients = signal<Client[]>([]);
   protected readonly workRequests = signal<WorkRequest[]>([]);
+  protected readonly requestComments = signal<Comment[]>([]);
+  protected readonly activityEvents = signal<ActivityEvent[]>([]);
   protected readonly selectedWorkRequest = signal<WorkRequest | null>(null);
   protected readonly filters = signal<WorkRequestFilters>({
     status: '',
@@ -30,6 +38,8 @@ export class WorkRequestsPage {
   });
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
+  protected readonly isLoadingCollaboration = signal(false);
+  protected readonly isSavingComment = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = signal<WorkRequestForm>({
@@ -40,6 +50,10 @@ export class WorkRequestsPage {
     priority: 'MEDIUM',
     requestedBy: '',
     dueDate: '',
+  });
+  protected readonly commentForm = signal<CommentForm>({
+    authorName: 'Admin',
+    body: '',
   });
 
   protected readonly selectedTitle = computed(
@@ -53,7 +67,9 @@ export class WorkRequestsPage {
     return this.selectedWorkRequest() ? 'Update request' : 'Create request';
   });
 
+  private readonly activityEventService = inject(ActivityEventService);
   private readonly clientService = inject(ClientService);
+  private readonly commentService = inject(CommentService);
   private readonly workRequestService = inject(WorkRequestService);
 
   constructor() {
@@ -63,6 +79,11 @@ export class WorkRequestsPage {
   protected refreshData(): void {
     this.loadClients();
     this.loadWorkRequests();
+
+    const selected = this.selectedWorkRequest();
+    if (selected) {
+      this.loadSelectedCollaboration(selected.id);
+    }
   }
 
   protected loadWorkRequests(): void {
@@ -103,6 +124,8 @@ export class WorkRequestsPage {
 
   protected startCreate(): void {
     this.selectedWorkRequest.set(null);
+    this.requestComments.set([]);
+    this.activityEvents.set([]);
     this.form.set({
       clientId: this.clients()[0]?.id ?? '',
       title: '',
@@ -116,6 +139,7 @@ export class WorkRequestsPage {
 
   protected selectWorkRequest(workRequest: WorkRequest): void {
     this.selectedWorkRequest.set(workRequest);
+    this.loadSelectedCollaboration(workRequest.id);
     this.form.set({
       clientId: workRequest.clientId,
       title: workRequest.title,
@@ -159,6 +183,7 @@ export class WorkRequestsPage {
         });
         this.keepActiveFiltersAligned(workRequest);
         this.loadWorkRequests();
+        this.loadSelectedCollaboration(workRequest.id);
       },
       error: () => {
         this.error.set('Request could not be saved.');
@@ -184,6 +209,7 @@ export class WorkRequestsPage {
         this.updateField('status', workRequest.status);
         this.keepActiveFiltersAligned(workRequest);
         this.loadWorkRequests();
+        this.loadSelectedCollaboration(workRequest.id);
       },
       error: () => {
         this.error.set('Request status could not be updated.');
@@ -226,6 +252,56 @@ export class WorkRequestsPage {
       ...form,
       [field]: value,
     }));
+  }
+
+  protected updateCommentField<K extends keyof CommentForm>(field: K, value: CommentForm[K]): void {
+    this.commentForm.update((form) => ({
+      ...form,
+      [field]: value,
+    }));
+  }
+
+  protected addComment(): void {
+    const selected = this.selectedWorkRequest();
+    const authorName = this.commentForm().authorName.trim();
+    const body = this.commentForm().body.trim();
+
+    if (!selected) {
+      return;
+    }
+
+    if (!authorName) {
+      this.error.set('Comment author is required.');
+      return;
+    }
+
+    if (!body) {
+      this.error.set('Comment body is required.');
+      return;
+    }
+
+    this.isSavingComment.set(true);
+    this.error.set(null);
+
+    this.commentService.create({
+      workRequestId: selected.id,
+      projectTaskId: null,
+      authorName,
+      body,
+    }).subscribe({
+      next: () => {
+        this.isSavingComment.set(false);
+        this.commentForm.set({
+          authorName,
+          body: '',
+        });
+        this.loadSelectedCollaboration(selected.id);
+      },
+      error: () => {
+        this.error.set('Comment could not be saved.');
+        this.isSavingComment.set(false);
+      },
+    });
   }
 
   protected updateDueDate(value: string): void {
@@ -280,6 +356,25 @@ export class WorkRequestsPage {
     };
 
     return labels[priority];
+  }
+
+  protected activityLabel(eventType: ActivityEventType): string {
+    const labels: Record<ActivityEventType, string> = {
+      WORK_REQUEST_CREATED: 'Request created',
+      WORK_REQUEST_STATUS_CHANGED: 'Request status changed',
+      PROJECT_TASK_CREATED: 'Task created',
+      PROJECT_TASK_STATUS_CHANGED: 'Task status changed',
+      COMMENT_ADDED: 'Comment added',
+    };
+
+    return labels[eventType];
+  }
+
+  protected formatDateTime(value: string): string {
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 
   private normalizedRequest(): WorkRequestForm {
@@ -351,5 +446,25 @@ export class WorkRequestsPage {
   private emptyToNull(value: string | null): string | null {
     const trimmed = value?.trim() ?? '';
     return trimmed.length > 0 ? trimmed : null;
+  }
+
+  private loadSelectedCollaboration(workRequestId: string): void {
+    this.isLoadingCollaboration.set(true);
+
+    this.commentService.findAll({ workRequestId }).subscribe({
+      next: (comments) => {
+        this.requestComments.set(comments);
+        this.isLoadingCollaboration.set(false);
+      },
+      error: () => {
+        this.error.set('Request comments could not be loaded.');
+        this.isLoadingCollaboration.set(false);
+      },
+    });
+
+    this.activityEventService.findForWorkRequest(workRequestId).subscribe({
+      next: (activityEvents) => this.activityEvents.set(activityEvents),
+      error: () => this.error.set('Request activity could not be loaded.'),
+    });
   }
 }

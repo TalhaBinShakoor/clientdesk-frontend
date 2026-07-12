@@ -228,6 +228,83 @@ textarea {
   resize: vertical;
 }
 
+.comments-panel {
+  margin-top: 24px;
+  border-top: 1px solid #dde3ec;
+  padding-top: 22px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.section-heading span {
+  flex: 0 0 auto;
+  min-width: 28px;
+  border-radius: 999px;
+  background: #e8edf5;
+  color: #344256;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.comment-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.comment-form .primary-action {
+  justify-self: start;
+}
+
+.comment-list {
+  display: grid;
+  gap: 12px;
+}
+
+.comment-item {
+  min-width: 0;
+  border: 1px solid #dde3ec;
+  border-radius: 8px;
+  background: #fbfcfe;
+  padding: 14px;
+}
+
+.comment-item header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.comment-item header strong {
+  min-width: 0;
+}
+
+.comment-item small {
+  color: #526173;
+  font-size: 12px;
+}
+
+.comment-item header small {
+  justify-self: end;
+  text-align: right;
+}
+
+.comment-item p {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
 .wide {
   grid-column: 1 / -1;
 }
@@ -341,7 +418,17 @@ button:not(:disabled):hover {
     grid-template-columns: 1fr 1fr;
   }
 
+  .comment-item header {
+    grid-template-columns: 1fr;
+  }
+
+  .comment-item header small {
+    justify-self: start;
+    text-align: left;
+  }
+
   .status-actions button,
+  .comment-form .primary-action,
   .primary-action,
   .secondary-action,
   .danger-action {

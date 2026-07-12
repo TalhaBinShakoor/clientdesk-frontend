@@ -238,6 +238,94 @@
           {{ submitLabel() }}
         </button>
       </form>
+
+      @if (selectedWorkRequest()) {
+        <section class="collaboration-panel" aria-label="Request comments and activity">
+          <div class="collaboration-grid">
+            <section class="comments-section" aria-label="Request comments">
+              <div class="section-heading">
+                <h4>Comments</h4>
+                <span>{{ requestComments().length }}</span>
+              </div>
+
+              <form class="comment-form" (ngSubmit)="addComment()">
+                <label>
+                  Author
+                  <input
+                    name="requestCommentAuthor"
+                    type="text"
+                    required
+                    [ngModel]="commentForm().authorName"
+                    (ngModelChange)="updateCommentField('authorName', $event)"
+                  />
+                </label>
+
+                <label>
+                  Comment
+                  <textarea
+                    name="requestCommentBody"
+                    rows="3"
+                    required
+                    [ngModel]="commentForm().body"
+                    (ngModelChange)="updateCommentField('body', $event)"
+                  ></textarea>
+                </label>
+
+                <button type="submit" class="primary-action" [disabled]="isSavingComment()">
+                  {{ isSavingComment() ? 'Adding...' : 'Add comment' }}
+                </button>
+              </form>
+
+              @if (isLoadingCollaboration()) {
+                <p class="muted">Loading comments...</p>
+              } @else if (requestComments().length === 0) {
+                <p class="muted">No comments yet.</p>
+              } @else {
+                <div class="comment-list">
+                  @for (comment of requestComments(); track comment.id) {
+                    <article class="comment-item">
+                      <header>
+                        <strong>{{ comment.authorName }}</strong>
+                        <small>{{ formatDateTime(comment.createdAt) }}</small>
+                      </header>
+                      <p>{{ comment.body }}</p>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="timeline-section" aria-label="Request activity timeline">
+              <div class="section-heading">
+                <h4>Activity</h4>
+                <span>{{ activityEvents().length }}</span>
+              </div>
+
+              @if (activityEvents().length === 0) {
+                <p class="muted">No activity yet.</p>
+              } @else {
+                <div class="timeline-list">
+                  @for (activityEvent of activityEvents(); track activityEvent.id) {
+                    <article class="timeline-item">
+                      <span class="timeline-dot"></span>
+                      <div>
+                        <header>
+                          <strong>{{ activityLabel(activityEvent.eventType) }}</strong>
+                          <small>{{ formatDateTime(activityEvent.createdAt) }}</small>
+                        </header>
+                        <p>{{ activityEvent.summary }}</p>
+                        @if (activityEvent.actorName) {
+                          <small>{{ activityEvent.actorName }}</small>
+                        }
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        </section>
+      }
     </section>
   </div>
 </section>
