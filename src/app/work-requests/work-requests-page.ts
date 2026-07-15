@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivityEvent, ActivityEventService, ActivityEventType } from '../activity-event.service';
 import { Client, ClientService } from '../client.service';
 import { Comment, CommentService } from '../comment.service';
+import { RequestAttachment, RequestAttachmentService } from '../request-attachment.service';
 import {
   WorkRequest,
   WorkRequestCreateRequest,
@@ -18,6 +19,10 @@ type CommentForm = {
   authorName: string;
   body: string;
 };
+type AttachmentForm = {
+  uploadedBy: string;
+  file: File | null;
+};
 
 @Component({
   selector: 'app-work-requests-page',
@@ -29,6 +34,7 @@ export class WorkRequestsPage {
   protected readonly clients = signal<Client[]>([]);
   protected readonly workRequests = signal<WorkRequest[]>([]);
   protected readonly requestComments = signal<Comment[]>([]);
+  protected readonly requestAttachments = signal<RequestAttachment[]>([]);
   protected readonly activityEvents = signal<ActivityEvent[]>([]);
   protected readonly selectedWorkRequest = signal<WorkRequest | null>(null);
   protected readonly filters = signal<WorkRequestFilters>({
@@ -39,7 +45,9 @@ export class WorkRequestsPage {
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
   protected readonly isLoadingCollaboration = signal(false);
+  protected readonly isLoadingAttachments = signal(false);
   protected readonly isSavingComment = signal(false);
+  protected readonly isUploadingAttachment = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = signal<WorkRequestForm>({
@@ -55,6 +63,10 @@ export class WorkRequestsPage {
     authorName: 'Admin',
     body: '',
   });
+  protected readonly attachmentForm = signal<AttachmentForm>({
+    uploadedBy: 'Admin',
+    file: null,
+  });
 
   protected readonly selectedTitle = computed(
     () => this.selectedWorkRequest()?.title ?? 'New request',
@@ -68,6 +80,7 @@ export class WorkRequestsPage {
   });
 
   private readonly activityEventService = inject(ActivityEventService);
+  private readonly attachmentService = inject(RequestAttachmentService);
   private readonly clientService = inject(ClientService);
   private readonly commentService = inject(CommentService);
   private readonly workRequestService = inject(WorkRequestService);
@@ -125,7 +138,12 @@ export class WorkRequestsPage {
   protected startCreate(): void {
     this.selectedWorkRequest.set(null);
     this.requestComments.set([]);
+    this.requestAttachments.set([]);
     this.activityEvents.set([]);
+    this.attachmentForm.update((form) => ({
+      ...form,
+      file: null,
+    }));
     this.form.set({
       clientId: this.clients()[0]?.id ?? '',
       title: '',
@@ -261,6 +279,22 @@ export class WorkRequestsPage {
     }));
   }
 
+  protected updateAttachmentUploader(value: string): void {
+    this.attachmentForm.update((form) => ({
+      ...form,
+      uploadedBy: value,
+    }));
+  }
+
+  protected updateAttachmentFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    this.attachmentForm.update((form) => ({
+      ...form,
+      file: input.files?.[0] ?? null,
+    }));
+  }
+
   protected addComment(): void {
     const selected = this.selectedWorkRequest();
     const authorName = this.commentForm().authorName.trim();
@@ -300,6 +334,40 @@ export class WorkRequestsPage {
       error: () => {
         this.error.set('Comment could not be saved.');
         this.isSavingComment.set(false);
+      },
+    });
+  }
+
+  protected uploadAttachment(fileInput: HTMLInputElement): void {
+    const selected = this.selectedWorkRequest();
+    const form = this.attachmentForm();
+    const uploadedBy = form.uploadedBy.trim();
+
+    if (!selected) {
+      return;
+    }
+
+    if (!form.file) {
+      this.error.set('Choose a file to upload.');
+      return;
+    }
+
+    this.isUploadingAttachment.set(true);
+    this.error.set(null);
+
+    this.attachmentService.upload(selected.id, form.file, uploadedBy || null).subscribe({
+      next: () => {
+        this.isUploadingAttachment.set(false);
+        this.attachmentForm.set({
+          uploadedBy: uploadedBy || 'Admin',
+          file: null,
+        });
+        fileInput.value = '';
+        this.loadSelectedCollaboration(selected.id);
+      },
+      error: () => {
+        this.error.set('File could not be uploaded.');
+        this.isUploadingAttachment.set(false);
       },
     });
   }
@@ -365,6 +433,7 @@ export class WorkRequestsPage {
       PROJECT_TASK_CREATED: 'Task created',
       PROJECT_TASK_STATUS_CHANGED: 'Task status changed',
       COMMENT_ADDED: 'Comment added',
+      FILE_UPLOADED: 'File uploaded',
     };
 
     return labels[eventType];
@@ -375,6 +444,22 @@ export class WorkRequestsPage {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(value));
+  }
+
+  protected formatFileSize(sizeBytes: number): string {
+    if (sizeBytes < 1024) {
+      return `${sizeBytes} B`;
+    }
+
+    if (sizeBytes < 1024 * 1024) {
+      return `${(sizeBytes / 1024).toFixed(1)} KB`;
+    }
+
+    return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  protected attachmentDownloadUrl(id: string): string {
+    return this.attachmentService.downloadUrl(id);
   }
 
   private normalizedRequest(): WorkRequestForm {
@@ -450,6 +535,7 @@ export class WorkRequestsPage {
 
   private loadSelectedCollaboration(workRequestId: string): void {
     this.isLoadingCollaboration.set(true);
+    this.loadSelectedAttachments(workRequestId);
 
     this.commentService.findAll({ workRequestId }).subscribe({
       next: (comments) => {
@@ -465,6 +551,21 @@ export class WorkRequestsPage {
     this.activityEventService.findForWorkRequest(workRequestId).subscribe({
       next: (activityEvents) => this.activityEvents.set(activityEvents),
       error: () => this.error.set('Request activity could not be loaded.'),
+    });
+  }
+
+  private loadSelectedAttachments(workRequestId: string): void {
+    this.isLoadingAttachments.set(true);
+
+    this.attachmentService.findForWorkRequest(workRequestId).subscribe({
+      next: (attachments) => {
+        this.requestAttachments.set(attachments);
+        this.isLoadingAttachments.set(false);
+      },
+      error: () => {
+        this.error.set('Request files could not be loaded.');
+        this.isLoadingAttachments.set(false);
+      },
     });
   }
 }

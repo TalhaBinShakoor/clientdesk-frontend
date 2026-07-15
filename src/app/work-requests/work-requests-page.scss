@@ -248,6 +248,7 @@ textarea {
 }
 
 .comments-section,
+.files-section,
 .timeline-section {
   min-width: 0;
 }
@@ -279,17 +280,20 @@ textarea {
   margin: 0 0 16px;
 }
 
-.comment-form .primary-action {
+.comment-form .primary-action,
+.attachment-form .primary-action {
   justify-self: start;
 }
 
 .comment-list,
+.attachment-list,
 .timeline-list {
   display: grid;
   gap: 12px;
 }
 
 .comment-item,
+.attachment-item,
 .timeline-item {
   min-width: 0;
   border: 1px solid #dde3ec;
@@ -305,6 +309,47 @@ textarea {
   align-items: start;
   gap: 12px;
   margin-bottom: 8px;
+}
+
+.attachment-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.attachment-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.attachment-item > div {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.attachment-item strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-item small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #526173;
+  font-size: 12px;
+}
+
+.file-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .comment-item header strong,
@@ -470,6 +515,7 @@ button:not(:disabled):hover {
   }
 
   .comment-item header,
+  .attachment-item,
   .timeline-item header {
     grid-template-columns: 1fr;
   }
@@ -482,6 +528,8 @@ button:not(:disabled):hover {
 
   .status-actions button,
   .comment-form .primary-action,
+  .attachment-form .primary-action,
+  .file-download,
   .primary-action,
   .secondary-action,
   .danger-action {

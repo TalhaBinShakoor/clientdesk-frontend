@@ -295,6 +295,70 @@
               }
             </section>
 
+            <section class="files-section" aria-label="Request files">
+              <div class="section-heading">
+                <h4>Files</h4>
+                <span>{{ requestAttachments().length }}</span>
+              </div>
+
+              <form class="attachment-form" (ngSubmit)="uploadAttachment(attachmentFileInput)">
+                <label>
+                  Uploaded by
+                  <input
+                    name="attachmentUploadedBy"
+                    type="text"
+                    [ngModel]="attachmentForm().uploadedBy"
+                    (ngModelChange)="updateAttachmentUploader($event)"
+                  />
+                </label>
+
+                <label>
+                  File
+                  <input
+                    #attachmentFileInput
+                    name="requestAttachmentFile"
+                    type="file"
+                    required
+                    (change)="updateAttachmentFile($event)"
+                  />
+                </label>
+
+                <button type="submit" class="primary-action" [disabled]="isUploadingAttachment()">
+                  {{ isUploadingAttachment() ? 'Uploading...' : 'Upload file' }}
+                </button>
+              </form>
+
+              @if (isLoadingAttachments()) {
+                <p class="muted">Loading files...</p>
+              } @else if (requestAttachments().length === 0) {
+                <p class="muted">No files yet.</p>
+              } @else {
+                <div class="attachment-list">
+                  @for (attachment of requestAttachments(); track attachment.id) {
+                    <article class="attachment-item">
+                      <div>
+                        <strong>{{ attachment.originalFileName }}</strong>
+                        <small>
+                          {{ formatFileSize(attachment.sizeBytes) }}
+                          @if (attachment.uploadedBy) {
+                            <span>by {{ attachment.uploadedBy }}</span>
+                          }
+                          <span>{{ formatDateTime(attachment.createdAt) }}</span>
+                        </small>
+                      </div>
+                      <a
+                        class="secondary-action file-download"
+                        [href]="attachmentDownloadUrl(attachment.id)"
+                        [attr.download]="attachment.originalFileName"
+                      >
+                        Download
+                      </a>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
             <section class="timeline-section" aria-label="Request activity timeline">
               <div class="section-heading">
                 <h4>Activity</h4>
