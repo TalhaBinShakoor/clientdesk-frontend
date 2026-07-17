@@ -1,0 +1,324 @@
+<section class="quotes-layout">
+  <header class="quotes-header">
+    <div>
+      <p class="eyebrow">Commercial records</p>
+      <h2>Quotes</h2>
+    </div>
+
+    <button type="button" class="secondary-action" (click)="refreshData()" [disabled]="isLoading()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+
+  <div class="workspace">
+    <section class="quote-list" aria-label="Quote list">
+      <div class="list-heading">
+        <h3>Quote list</h3>
+        <button type="button" class="primary-action" (click)="startCreate()">New quote</button>
+      </div>
+
+      <div class="filters">
+        <label>
+          Status
+          <select
+            name="quoteStatusFilter"
+            [ngModel]="filters().status"
+            (ngModelChange)="updateFilter('status', $event)"
+          >
+            <option value="">All statuses</option>
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ statusLabel(status) }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Client
+          <select
+            name="quoteClientFilter"
+            [ngModel]="filters().clientId"
+            (ngModelChange)="updateFilter('clientId', $event)"
+          >
+            <option value="">All clients</option>
+            @for (client of clients(); track client.id) {
+              <option [value]="client.id">{{ client.companyName }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Request
+          <select
+            name="quoteRequestFilter"
+            [ngModel]="filters().workRequestId"
+            (ngModelChange)="updateFilter('workRequestId', $event)"
+          >
+            <option value="">All requests</option>
+            @for (workRequest of filteredWorkRequests(filters().clientId || ''); track workRequest.id) {
+              <option [value]="workRequest.id">{{ workRequest.title }}</option>
+            }
+          </select>
+        </label>
+
+        <button type="button" class="secondary-action wide" (click)="loadQuotes()" [disabled]="isLoading()">
+          Apply filters
+        </button>
+      </div>
+
+      @if (isLoading()) {
+        <p class="muted">Loading quotes...</p>
+      } @else if (quotes().length === 0) {
+        <p class="muted">No quotes yet.</p>
+      } @else {
+        <div class="quote-rows">
+          @for (quote of quotes(); track quote.id) {
+            <button
+              type="button"
+              class="quote-row"
+              [class.selected]="selectedQuote()?.id === quote.id"
+              (click)="selectQuote(quote)"
+            >
+              <span class="quote-main">
+                <strong>{{ quote.quoteNumber }}</strong>
+                <small>{{ quote.title }}</small>
+                <small>{{ quote.clientCompanyName }}</small>
+              </span>
+              <span class="quote-meta">
+                <span class="amount">{{ money(quote.totalAmount, quote.currency) }}</span>
+                <span class="status-pill" [class]="quote.status.toLowerCase()">
+                  {{ statusLabel(quote.status) }}
+                </span>
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="quote-form" aria-label="Quote form">
+      <div class="form-heading">
+        <div>
+          <h3>{{ selectedTitle() }}</h3>
+          <p>{{ selectedQuote() ? 'Update quote details' : 'Create a new quote' }}</p>
+        </div>
+
+        @if (selectedQuote()) {
+          <button
+            type="button"
+            class="danger-action"
+            (click)="deleteSelectedQuote()"
+            [disabled]="isSaving()"
+          >
+            Delete
+          </button>
+        }
+      </div>
+
+      <form (ngSubmit)="saveQuote()">
+        <label>
+          Client
+          <select
+            name="clientId"
+            required
+            [ngModel]="form().clientId"
+            (ngModelChange)="updateClientId($event)"
+          >
+            <option value="">Select a client</option>
+            @for (client of clients(); track client.id) {
+              <option [value]="client.id">{{ client.companyName }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Work request
+          <select
+            name="workRequestId"
+            [ngModel]="form().workRequestId"
+            (ngModelChange)="updateField('workRequestId', $event)"
+          >
+            <option value="">No linked request</option>
+            @for (workRequest of matchingWorkRequests(); track workRequest.id) {
+              <option [value]="workRequest.id">{{ workRequest.title }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Quote number
+          <input
+            name="quoteNumber"
+            type="text"
+            required
+            [ngModel]="form().quoteNumber"
+            (ngModelChange)="updateField('quoteNumber', $event)"
+          />
+        </label>
+
+        <label>
+          Title
+          <input
+            name="title"
+            type="text"
+            required
+            [ngModel]="form().title"
+            (ngModelChange)="updateField('title', $event)"
+          />
+        </label>
+
+        <label>
+          Status
+          <select
+            name="status"
+            [ngModel]="form().status"
+            (ngModelChange)="updateField('status', $event)"
+          >
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ statusLabel(status) }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Currency
+          <input
+            name="currency"
+            type="text"
+            maxlength="3"
+            [ngModel]="form().currency"
+            (ngModelChange)="updateField('currency', $event)"
+          />
+        </label>
+
+        <label>
+          Tax amount
+          <input
+            name="taxAmount"
+            type="number"
+            min="0"
+            step="0.01"
+            [ngModel]="form().taxAmount"
+            (ngModelChange)="updateField('taxAmount', $event)"
+          />
+        </label>
+
+        <label>
+          Valid until
+          <input
+            name="validUntil"
+            type="date"
+            [ngModel]="form().validUntil"
+            (ngModelChange)="updateField('validUntil', $event)"
+          />
+        </label>
+
+        <div class="line-items wide">
+          <div class="line-items-heading">
+            <h4>Line items</h4>
+            <button type="button" class="secondary-action" (click)="addLineItem()">Add item</button>
+          </div>
+
+          @for (lineItem of form().lineItems; track $index) {
+            <div class="line-item-row">
+              <label>
+                Description
+                <input
+                  [name]="'description-' + $index"
+                  type="text"
+                  [ngModel]="lineItem.description"
+                  (ngModelChange)="updateLineItem($index, 'description', $event)"
+                />
+              </label>
+
+              <label>
+                Quantity
+                <input
+                  [name]="'quantity-' + $index"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [ngModel]="lineItem.quantity"
+                  (ngModelChange)="updateLineItem($index, 'quantity', $event)"
+                />
+              </label>
+
+              <label>
+                Unit price
+                <input
+                  [name]="'unitPrice-' + $index"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [ngModel]="lineItem.unitPrice"
+                  (ngModelChange)="updateLineItem($index, 'unitPrice', $event)"
+                />
+              </label>
+
+              <div class="line-total">
+                <span>Line total</span>
+                <strong>{{ money(parseAmount(lineItem.quantity) * parseAmount(lineItem.unitPrice)) }}</strong>
+              </div>
+
+              <button
+                type="button"
+                class="danger-action icon-action"
+                (click)="removeLineItem($index)"
+                [disabled]="form().lineItems.length === 1"
+                aria-label="Remove line item"
+              >
+                Remove
+              </button>
+            </div>
+          }
+        </div>
+
+        <label class="wide">
+          Notes
+          <textarea
+            name="notes"
+            rows="4"
+            [ngModel]="form().notes"
+            (ngModelChange)="updateField('notes', $event)"
+          ></textarea>
+        </label>
+
+        <div class="totals wide" aria-label="Quote totals">
+          <span>
+            <small>Subtotal</small>
+            <strong>{{ money(previewSubtotal()) }}</strong>
+          </span>
+          <span>
+            <small>Tax</small>
+            <strong>{{ money(previewTaxAmount()) }}</strong>
+          </span>
+          <span>
+            <small>Total</small>
+            <strong>{{ money(previewTotal()) }}</strong>
+          </span>
+        </div>
+
+        <div class="status-actions wide" aria-label="Quote status actions">
+          @for (status of statuses; track status) {
+            <button
+              type="button"
+              class="secondary-action"
+              [class.active-status]="form().status === status"
+              [disabled]="!selectedQuote() || isSaving()"
+              (click)="updateSelectedStatus(status)"
+            >
+              {{ statusLabel(status) }}
+            </button>
+          }
+        </div>
+
+        <button type="submit" class="primary-action wide" [disabled]="isSaving()">
+          {{ submitLabel() }}
+        </button>
+      </form>
+    </section>
+  </div>
+</section>
