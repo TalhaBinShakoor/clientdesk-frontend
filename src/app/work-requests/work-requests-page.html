@@ -240,6 +240,83 @@
       </form>
 
       @if (selectedWorkRequest()) {
+        <section class="ai-panel" aria-label="AI assistant">
+          <div class="section-heading">
+            <h4>AI Assistant</h4>
+            <span>AI</span>
+          </div>
+
+          <div class="ai-actions">
+            <button
+              type="button"
+              class="primary-action"
+              (click)="generateRequestSummary()"
+              [disabled]="isGeneratingSummary()"
+            >
+              {{ isGeneratingSummary() ? 'Summarizing...' : 'Summarize thread' }}
+            </button>
+
+            <label class="tone-control">
+              Tone
+              <select
+                name="aiReplyTone"
+                [ngModel]="aiTone()"
+                (ngModelChange)="updateAiTone($event)"
+              >
+                <option value="professional">Professional</option>
+                <option value="friendly">Friendly</option>
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="draftClientReply()"
+              [disabled]="isDraftingReply()"
+            >
+              {{ isDraftingReply() ? 'Drafting...' : 'Draft client reply' }}
+            </button>
+          </div>
+
+          <div class="ai-output-grid">
+            <article class="ai-output">
+              <h5>Summary</h5>
+              @if (isGeneratingSummary()) {
+                <p class="muted">Generating summary...</p>
+              } @else if (aiSummary()) {
+                <p>{{ aiSummary() }}</p>
+              } @else {
+                <p class="muted">No summary generated yet.</p>
+              }
+            </article>
+
+            <article class="ai-output">
+              <header>
+                <h5>Reply draft</h5>
+                <button
+                  type="button"
+                  class="secondary-action"
+                  (click)="copyAiDraft()"
+                  [disabled]="!aiDraft()"
+                >
+                  Copy
+                </button>
+              </header>
+
+              @if (isDraftingReply()) {
+                <p class="muted">Drafting reply...</p>
+              } @else if (aiDraft()) {
+                <p>{{ aiDraft() }}</p>
+                @if (aiCopyMessage()) {
+                  <small class="copy-message">{{ aiCopyMessage() }}</small>
+                }
+              } @else {
+                <p class="muted">No reply drafted yet.</p>
+              }
+            </article>
+          </div>
+        </section>
+
         <section class="collaboration-panel" aria-label="Request comments and activity">
           <div class="collaboration-grid">
             <section class="comments-section" aria-label="Request comments">

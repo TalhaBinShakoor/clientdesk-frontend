@@ -50,6 +50,11 @@ h3 {
   font-size: 18px;
 }
 
+h5 {
+  margin: 0;
+  font-size: 15px;
+}
+
 .filters {
   flex-wrap: wrap;
   align-items: end;
@@ -238,6 +243,64 @@ textarea {
   margin-top: 24px;
   border-top: 1px solid #dde3ec;
   padding-top: 22px;
+}
+
+.ai-panel {
+  margin-top: 24px;
+  border-top: 1px solid #dde3ec;
+  padding-top: 22px;
+}
+
+.ai-actions {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 240px) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.tone-control {
+  min-width: 0;
+}
+
+.ai-output-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.ai-output {
+  min-width: 0;
+  border: 1px solid #dde3ec;
+  border-radius: 8px;
+  background: #fbfcfe;
+  padding: 14px;
+}
+
+.ai-output header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ai-output > h5 {
+  margin-bottom: 10px;
+}
+
+.ai-output p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.copy-message {
+  display: block;
+  margin-top: 10px;
+  color: #10764f;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .collaboration-grid {
@@ -484,6 +547,11 @@ button:not(:disabled):hover {
   .collaboration-grid {
     grid-template-columns: 1fr;
   }
+
+  .ai-actions,
+  .ai-output-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 560px) {
@@ -527,6 +595,8 @@ button:not(:disabled):hover {
   }
 
   .status-actions button,
+  .ai-actions button,
+  .ai-output header .secondary-action,
   .comment-form .primary-action,
   .attachment-form .primary-action,
   .file-download,

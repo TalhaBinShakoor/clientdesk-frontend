@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ActivityEvent, ActivityEventService, ActivityEventType } from '../activity-event.service';
+import { AiAssistantService, DraftClientReplyTone } from '../ai-assistant.service';
 import { Client, ClientService } from '../client.service';
 import { Comment, CommentService } from '../comment.service';
 import { RequestAttachment, RequestAttachmentService } from '../request-attachment.service';
@@ -37,6 +38,10 @@ export class WorkRequestsPage {
   protected readonly requestAttachments = signal<RequestAttachment[]>([]);
   protected readonly activityEvents = signal<ActivityEvent[]>([]);
   protected readonly selectedWorkRequest = signal<WorkRequest | null>(null);
+  protected readonly aiSummary = signal('');
+  protected readonly aiDraft = signal('');
+  protected readonly aiTone = signal<DraftClientReplyTone>('professional');
+  protected readonly aiCopyMessage = signal('');
   protected readonly filters = signal<WorkRequestFilters>({
     status: '',
     priority: '',
@@ -48,6 +53,8 @@ export class WorkRequestsPage {
   protected readonly isLoadingAttachments = signal(false);
   protected readonly isSavingComment = signal(false);
   protected readonly isUploadingAttachment = signal(false);
+  protected readonly isGeneratingSummary = signal(false);
+  protected readonly isDraftingReply = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = signal<WorkRequestForm>({
@@ -79,6 +86,7 @@ export class WorkRequestsPage {
     return this.selectedWorkRequest() ? 'Update request' : 'Create request';
   });
 
+  private readonly aiAssistantService = inject(AiAssistantService);
   private readonly activityEventService = inject(ActivityEventService);
   private readonly attachmentService = inject(RequestAttachmentService);
   private readonly clientService = inject(ClientService);
@@ -140,6 +148,7 @@ export class WorkRequestsPage {
     this.requestComments.set([]);
     this.requestAttachments.set([]);
     this.activityEvents.set([]);
+    this.resetAiAssistant();
     this.attachmentForm.update((form) => ({
       ...form,
       file: null,
@@ -157,6 +166,7 @@ export class WorkRequestsPage {
 
   protected selectWorkRequest(workRequest: WorkRequest): void {
     this.selectedWorkRequest.set(workRequest);
+    this.resetAiAssistant();
     this.loadSelectedCollaboration(workRequest.id);
     this.form.set({
       clientId: workRequest.clientId,
@@ -167,6 +177,72 @@ export class WorkRequestsPage {
       requestedBy: workRequest.requestedBy ?? '',
       dueDate: workRequest.dueDate ?? '',
     });
+  }
+
+  protected generateRequestSummary(): void {
+    const selected = this.selectedWorkRequest();
+
+    if (!selected) {
+      return;
+    }
+
+    this.isGeneratingSummary.set(true);
+    this.aiCopyMessage.set('');
+    this.error.set(null);
+
+    this.aiAssistantService.summarizeRequestThread(selected.id).subscribe({
+      next: (response) => {
+        this.aiSummary.set(response.content);
+        this.isGeneratingSummary.set(false);
+      },
+      error: () => {
+        this.error.set('AI summary could not be generated.');
+        this.isGeneratingSummary.set(false);
+      },
+    });
+  }
+
+  protected draftClientReply(): void {
+    const selected = this.selectedWorkRequest();
+
+    if (!selected) {
+      return;
+    }
+
+    this.isDraftingReply.set(true);
+    this.aiCopyMessage.set('');
+    this.error.set(null);
+
+    this.aiAssistantService.draftClientReply(selected.id, this.aiTone()).subscribe({
+      next: (response) => {
+        this.aiDraft.set(response.content);
+        this.isDraftingReply.set(false);
+      },
+      error: () => {
+        this.error.set('AI reply draft could not be generated.');
+        this.isDraftingReply.set(false);
+      },
+    });
+  }
+
+  protected updateAiTone(tone: DraftClientReplyTone): void {
+    this.aiTone.set(tone);
+    this.aiCopyMessage.set('');
+  }
+
+  protected async copyAiDraft(): Promise<void> {
+    const draft = this.aiDraft();
+
+    if (!draft) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(draft);
+      this.aiCopyMessage.set('Draft copied.');
+    } catch {
+      this.error.set('Draft could not be copied.');
+    }
   }
 
   protected saveWorkRequest(): void {
@@ -190,6 +266,7 @@ export class WorkRequestsPage {
       next: (workRequest) => {
         this.isSaving.set(false);
         this.selectedWorkRequest.set(workRequest);
+        this.resetAiAssistant();
         this.form.set({
           clientId: workRequest.clientId,
           title: workRequest.title,
@@ -224,6 +301,7 @@ export class WorkRequestsPage {
       next: (workRequest) => {
         this.isSaving.set(false);
         this.selectedWorkRequest.set(workRequest);
+        this.resetAiAssistant();
         this.updateField('status', workRequest.status);
         this.keepActiveFiltersAligned(workRequest);
         this.loadWorkRequests();
@@ -325,6 +403,7 @@ export class WorkRequestsPage {
     }).subscribe({
       next: () => {
         this.isSavingComment.set(false);
+        this.resetAiAssistant();
         this.commentForm.set({
           authorName,
           body: '',
@@ -358,6 +437,7 @@ export class WorkRequestsPage {
     this.attachmentService.upload(selected.id, form.file, uploadedBy || null).subscribe({
       next: () => {
         this.isUploadingAttachment.set(false);
+        this.resetAiAssistant();
         this.attachmentForm.set({
           uploadedBy: uploadedBy || 'Admin',
           file: null,
@@ -567,5 +647,14 @@ export class WorkRequestsPage {
         this.isLoadingAttachments.set(false);
       },
     });
+  }
+
+  private resetAiAssistant(): void {
+    this.aiSummary.set('');
+    this.aiDraft.set('');
+    this.aiTone.set('professional');
+    this.aiCopyMessage.set('');
+    this.isGeneratingSummary.set(false);
+    this.isDraftingReply.set(false);
   }
 }
