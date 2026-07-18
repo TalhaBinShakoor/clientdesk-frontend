@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AuthState } from '../auth/auth-state.service';
 import { Comment, CommentService } from '../comment.service';
 import {
   ProjectTask,
@@ -13,7 +14,6 @@ import { WorkRequest, WorkRequestService } from '../work-request.service';
 
 type ProjectTaskForm = ProjectTaskCreateRequest;
 type CommentForm = {
-  authorName: string;
   body: string;
 };
 
@@ -24,6 +24,7 @@ type CommentForm = {
   styleUrl: './project-tasks-page.scss',
 })
 export class ProjectTasksPage {
+  protected readonly authState = inject(AuthState);
   protected readonly workRequests = signal<WorkRequest[]>([]);
   protected readonly projectTasks = signal<ProjectTask[]>([]);
   protected readonly taskComments = signal<Comment[]>([]);
@@ -48,7 +49,6 @@ export class ProjectTasksPage {
     dueDate: '',
   });
   protected readonly commentForm = signal<CommentForm>({
-    authorName: 'Admin',
     body: '',
   });
 
@@ -97,6 +97,8 @@ export class ProjectTasksPage {
           this.selectedProjectTask.set(
             projectTasks.find((projectTask) => projectTask.id === selected.id) ?? selected,
           );
+        } else if (!this.authState.canManage() && projectTasks.length > 0) {
+          this.selectProjectTask(projectTasks[0]);
         }
       },
       error: () => {
@@ -256,15 +258,9 @@ export class ProjectTasksPage {
 
   protected addComment(): void {
     const selected = this.selectedProjectTask();
-    const authorName = this.commentForm().authorName.trim();
     const body = this.commentForm().body.trim();
 
     if (!selected) {
-      return;
-    }
-
-    if (!authorName) {
-      this.error.set('Comment author is required.');
       return;
     }
 
@@ -279,13 +275,11 @@ export class ProjectTasksPage {
     this.commentService.create({
       workRequestId: null,
       projectTaskId: selected.id,
-      authorName,
       body,
     }).subscribe({
       next: () => {
         this.isSavingComment.set(false);
         this.commentForm.set({
-          authorName,
           body: '',
         });
         this.loadTaskComments(selected.id);

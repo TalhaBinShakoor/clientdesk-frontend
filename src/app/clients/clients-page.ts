@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AuthState } from '../auth/auth-state.service';
 import { Client, ClientRequest, ClientService, ClientStatus } from '../client.service';
 
 @Component({
@@ -10,6 +11,7 @@ import { Client, ClientRequest, ClientService, ClientStatus } from '../client.se
   styleUrl: './clients-page.scss',
 })
 export class ClientsPage {
+  protected readonly authState = inject(AuthState);
   protected readonly clients = signal<Client[]>([]);
   protected readonly selectedClient = signal<Client | null>(null);
   protected readonly isLoading = signal(false);
@@ -53,6 +55,8 @@ export class ClientsPage {
         const selected = this.selectedClient();
         if (selected) {
           this.selectedClient.set(clients.find((client) => client.id === selected.id) ?? null);
+        } else if (!this.authState.canManage() && clients.length > 0) {
+          this.selectClient(clients[0]);
         }
       },
       error: () => {

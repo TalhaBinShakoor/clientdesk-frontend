@@ -115,7 +115,7 @@
           <p>{{ selectedWorkRequest() ? 'Update request details' : 'Create a client request' }}</p>
         </div>
 
-        @if (selectedWorkRequest()) {
+        @if (selectedWorkRequest() && authState.canDelete()) {
           <button
             type="button"
             class="danger-action"
@@ -127,7 +127,7 @@
         }
       </div>
 
-      @if (selectedWorkRequest()) {
+      @if (selectedWorkRequest() && authState.canManage()) {
         <div class="status-actions" aria-label="Status actions">
           <button type="button" class="secondary-action" (click)="updateSelectedStatus('IN_PROGRESS')" [disabled]="isSaving()">
             Start
@@ -150,6 +150,7 @@
           <select
             name="clientId"
             required
+            [disabled]="!canEditSelected()"
             [ngModel]="form().clientId"
             (ngModelChange)="updateField('clientId', $event)"
           >
@@ -166,6 +167,7 @@
             name="title"
             type="text"
             required
+            [disabled]="!canEditSelected()"
             [ngModel]="form().title"
             (ngModelChange)="updateField('title', $event)"
           />
@@ -175,6 +177,7 @@
           Status
           <select
             name="status"
+            [disabled]="!canEditSelected()"
             [ngModel]="form().status"
             (ngModelChange)="updateField('status', $event)"
           >
@@ -190,6 +193,7 @@
           Priority
           <select
             name="priority"
+            [disabled]="!canEditSelected()"
             [ngModel]="form().priority"
             (ngModelChange)="updateField('priority', $event)"
           >
@@ -201,16 +205,6 @@
         </label>
 
         <label>
-          Requested by
-          <input
-            name="requestedBy"
-            type="text"
-            [ngModel]="form().requestedBy"
-            (ngModelChange)="updateField('requestedBy', $event)"
-          />
-        </label>
-
-        <label>
           Due date
           <input
             name="dueDate"
@@ -219,6 +213,7 @@
             maxlength="10"
             pattern="\d{4}-\d{2}-\d{2}"
             placeholder="YYYY-MM-DD"
+            [disabled]="!canEditSelected()"
             [ngModel]="form().dueDate"
             (ngModelChange)="updateDueDate($event)"
           />
@@ -229,17 +224,20 @@
           <textarea
             name="description"
             rows="5"
+            [disabled]="!canEditSelected()"
             [ngModel]="form().description"
             (ngModelChange)="updateField('description', $event)"
           ></textarea>
         </label>
 
-        <button type="submit" class="primary-action wide" [disabled]="isSaving() || clients().length === 0">
-          {{ submitLabel() }}
-        </button>
+        @if (canEditSelected()) {
+          <button type="submit" class="primary-action wide" [disabled]="isSaving() || clients().length === 0">
+            {{ submitLabel() }}
+          </button>
+        }
       </form>
 
-      @if (selectedWorkRequest()) {
+      @if (selectedWorkRequest() && authState.canManage()) {
         <section class="ai-panel" aria-label="AI assistant">
           <div class="section-heading">
             <h4>AI Assistant</h4>
@@ -317,6 +315,9 @@
           </div>
         </section>
 
+      }
+
+      @if (selectedWorkRequest()) {
         <section class="collaboration-panel" aria-label="Request comments and activity">
           <div class="collaboration-grid">
             <section class="comments-section" aria-label="Request comments">
@@ -326,17 +327,6 @@
               </div>
 
               <form class="comment-form" (ngSubmit)="addComment()">
-                <label>
-                  Author
-                  <input
-                    name="requestCommentAuthor"
-                    type="text"
-                    required
-                    [ngModel]="commentForm().authorName"
-                    (ngModelChange)="updateCommentField('authorName', $event)"
-                  />
-                </label>
-
                 <label>
                   Comment
                   <textarea
@@ -379,16 +369,6 @@
               </div>
 
               <form class="attachment-form" (ngSubmit)="uploadAttachment(attachmentFileInput)">
-                <label>
-                  Uploaded by
-                  <input
-                    name="attachmentUploadedBy"
-                    type="text"
-                    [ngModel]="attachmentForm().uploadedBy"
-                    (ngModelChange)="updateAttachmentUploader($event)"
-                  />
-                </label>
-
                 <label>
                   File
                   <input

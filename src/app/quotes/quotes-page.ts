@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AuthState } from '../auth/auth-state.service';
 import { Client, ClientService } from '../client.service';
 import {
   Quote,
@@ -37,6 +38,7 @@ type QuoteForm = {
   styleUrl: './quotes-page.scss',
 })
 export class QuotesPage {
+  protected readonly authState = inject(AuthState);
   protected readonly clients = signal<Client[]>([]);
   protected readonly workRequests = signal<WorkRequest[]>([]);
   protected readonly quotes = signal<Quote[]>([]);
@@ -99,6 +101,8 @@ export class QuotesPage {
         const selected = this.selectedQuote();
         if (selected) {
           this.selectedQuote.set(quotes.find((quote) => quote.id === selected.id) ?? selected);
+        } else if (!this.authState.canManage() && quotes.length > 0) {
+          this.selectQuote(quotes[0]);
         }
       },
       error: () => {

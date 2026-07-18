@@ -25,7 +25,6 @@ export interface WorkRequestCreateRequest {
   description: string | null;
   status: WorkRequestStatus | null;
   priority: WorkRequestPriority | null;
-  requestedBy: string | null;
   dueDate: string | null;
 }
 
@@ -35,7 +34,6 @@ export interface WorkRequestUpdateRequest {
   description: string | null;
   status: WorkRequestStatus | null;
   priority: WorkRequestPriority | null;
-  requestedBy: string | null;
   dueDate: string | null;
 }
 

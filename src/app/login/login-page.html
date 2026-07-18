@@ -1,0 +1,63 @@
+<main class="login-page">
+  <section class="login-panel" aria-labelledby="login-title">
+    <div class="login-brand">
+      <span class="brand-mark" aria-hidden="true">CD</span>
+      <span>
+        <strong>ClientDesk</strong>
+        <small>Secure client workspace</small>
+      </span>
+    </div>
+
+    <header>
+      <p class="eyebrow">Welcome back</p>
+      <h1 id="login-title">Sign in</h1>
+      <p>Access requests, projects, files, and client conversations.</p>
+    </header>
+
+    @if (error()) {
+      <p class="error-message" role="alert">{{ error() }}</p>
+    }
+
+    <form (ngSubmit)="login()">
+      <label>
+        Email
+        <input
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+        />
+      </label>
+
+      <label>
+        Password
+        <input
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+        />
+      </label>
+
+      <button type="submit" class="primary-action" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Signing in...' : 'Sign in' }}
+      </button>
+    </form>
+
+    <section class="demo-accounts" aria-label="Demo accounts">
+      <div>
+        <strong>Demo accounts</strong>
+        <small>Password: password</small>
+      </div>
+      <div class="account-options">
+        <button type="button" (click)="selectDemoAccount('admin@clientdesk.test')">Admin</button>
+        <button type="button" (click)="selectDemoAccount('team@clientdesk.test')">Team member</button>
+        <button type="button" (click)="selectDemoAccount('client@clientdesk.test')">Client</button>
+      </div>
+    </section>
+  </section>
+</main>

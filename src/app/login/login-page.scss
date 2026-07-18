@@ -1,0 +1,188 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.login-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background: #eef2f7;
+}
+
+.login-panel {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 28px;
+  border: 1px solid #d8e0ea;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px rgb(23 32 42 / 10%);
+  padding: 34px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #17202a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.login-brand > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.login-brand strong {
+  font-size: 18px;
+}
+
+.login-brand small,
+header p,
+.demo-accounts small {
+  color: #526173;
+}
+
+header {
+  display: grid;
+  gap: 8px;
+}
+
+.eyebrow,
+header h1,
+header p {
+  margin: 0;
+}
+
+.eyebrow {
+  color: #1f55c7;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+header h1 {
+  font-size: 34px;
+  line-height: 1.15;
+}
+
+header p {
+  line-height: 1.6;
+}
+
+form,
+label,
+.demo-accounts {
+  display: grid;
+}
+
+form {
+  gap: 18px;
+}
+
+label {
+  gap: 8px;
+  color: #344256;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+input {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  border: 1px solid #c8d1dc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #17202a;
+  font: inherit;
+  padding: 10px 12px;
+}
+
+input:focus {
+  border-color: #1f55c7;
+  outline: 3px solid rgb(31 85 199 / 14%);
+}
+
+.primary-action,
+.account-options button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primary-action {
+  background: #1f55c7;
+  color: #ffffff;
+  padding: 10px 16px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.error-message {
+  margin: 0;
+  border-left: 4px solid #c73535;
+  background: #fff1f1;
+  color: #8f2020;
+  padding: 11px 12px;
+  font-weight: 700;
+}
+
+.demo-accounts {
+  gap: 12px;
+  border-top: 1px solid #e2e7ee;
+  padding-top: 22px;
+}
+
+.demo-accounts > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.account-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.account-options button {
+  border-color: #c8d1dc;
+  background: #f8fafc;
+  color: #344256;
+  padding: 8px;
+}
+
+.account-options button:hover {
+  border-color: #1f55c7;
+  color: #1f55c7;
+}
+
+@media (max-width: 520px) {
+  .login-panel {
+    padding: 26px 20px;
+  }
+
+  .account-options {
+    grid-template-columns: 1fr;
+  }
+}

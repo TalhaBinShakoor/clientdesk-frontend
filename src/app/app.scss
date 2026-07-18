@@ -121,6 +121,77 @@
   padding-bottom: 28px;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.user-menu {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-left: 1px solid #dde3ec;
+  padding-left: 14px;
+}
+
+.user-menu > span:nth-child(2) {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.user-menu strong,
+.user-menu small {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu strong {
+  font-size: 14px;
+}
+
+.user-menu small {
+  color: #526173;
+  font-size: 12px;
+}
+
+.user-initials {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #dce8ff;
+  color: #1f55c7;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.user-menu button {
+  min-height: 36px;
+  border: 1px solid #c8d1dc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #344256;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.user-menu button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .page-content {
   width: 100%;
   max-width: 1280px;
@@ -226,12 +297,20 @@ h1 {
     padding-bottom: 22px;
   }
 
+  .topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .user-menu {
+    flex: 1 1 320px;
+  }
+
   h1 {
     font-size: 32px;
   }
 
   .status-row {
-    width: 100%;
     justify-content: center;
   }
 }
@@ -247,5 +326,20 @@ h1 {
 
   .nav-links a {
     justify-content: flex-start;
+  }
+
+  .topbar-actions,
+  .user-menu {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .user-menu {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .user-menu button {
+    width: 100%;
   }
 }

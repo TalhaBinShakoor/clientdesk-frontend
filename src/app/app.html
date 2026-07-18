@@ -1,52 +1,65 @@
-<div class="app-shell">
-  <aside class="sidebar" aria-label="Primary navigation">
-    <a class="brand" routerLink="/" aria-label="ClientDesk dashboard">
-      <span class="brand-mark">CD</span>
-      <span>
-        <strong>{{ title() }}</strong>
-        <small>Client workspace</small>
-      </span>
-    </a>
-
-    <nav class="nav-links">
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >
-        Dashboard
+@if (authState.user(); as user) {
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" routerLink="/" aria-label="ClientDesk dashboard">
+        <span class="brand-mark">CD</span>
+        <span>
+          <strong>{{ title() }}</strong>
+          <small>{{ user.organizationName }}</small>
+        </span>
       </a>
-      <a routerLink="/clients" routerLinkActive="active">Clients</a>
-      <a routerLink="/requests" routerLinkActive="active">Requests</a>
-      <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
-      <a routerLink="/quotes" routerLinkActive="active">Quotes</a>
-    </nav>
-  </aside>
 
-  <div class="main-shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">Admin dashboard</p>
-        <h1>ClientDesk workspace</h1>
-      </div>
+      <nav class="nav-links">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          Dashboard
+        </a>
+        <a routerLink="/clients" routerLinkActive="active">Clients</a>
+        <a routerLink="/requests" routerLinkActive="active">Requests</a>
+        <a routerLink="/tasks" routerLinkActive="active">Tasks</a>
+        <a routerLink="/quotes" routerLinkActive="active">Quotes</a>
+      </nav>
+    </aside>
 
-      @if (status(); as backendStatus) {
-        <div class="status-row">
-          <span class="status-dot"></span>
-          <span>{{ backendStatus.service }} is {{ backendStatus.status }}</span>
+    <div class="main-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">{{ authState.roleLabel() }} workspace</p>
+          <h1>ClientDesk workspace</h1>
         </div>
-      } @else if (error()) {
-        <div class="status-row error">
-          <span class="status-dot"></span>
-          <span>{{ error() }}</span>
-        </div>
-      } @else {
-        <p class="timestamp">Checking backend...</p>
-      }
-    </header>
 
-    <main class="page-content">
-      <router-outlet />
-    </main>
+        <div class="topbar-actions">
+          @if (status(); as backendStatus) {
+            <div class="status-row">
+              <span class="status-dot"></span>
+              <span>{{ backendStatus.status }}</span>
+            </div>
+          } @else if (error()) {
+            <div class="status-row error">
+              <span class="status-dot"></span>
+              <span>{{ error() }}</span>
+            </div>
+          } @else {
+            <p class="timestamp">Checking backend...</p>
+          }
+
+          <div class="user-menu">
+            <span class="user-initials" aria-hidden="true">{{ user.displayName.slice(0, 1) }}</span>
+            <span>
+              <strong>{{ user.displayName }}</strong>
+              <small>{{ authState.roleLabel() }}</small>
+            </span>
+            <button type="button" (click)="logout()" [disabled]="isLoggingOut()">
+              {{ isLoggingOut() ? 'Signing out...' : 'Sign out' }}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <router-outlet />
+      </main>
+    </div>
   </div>
-</div>
+} @else {
+  <router-outlet />
+}

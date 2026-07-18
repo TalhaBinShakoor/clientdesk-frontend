@@ -17,7 +17,6 @@ export interface Comment {
 export interface CommentCreateRequest {
   workRequestId: string | null;
   projectTaskId: string | null;
-  authorName: string;
   body: string;
 }
 

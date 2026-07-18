@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 
 import { ActivityEvent, ActivityEventService, ActivityEventType } from '../activity-event.service';
 import { AiAssistantService, DraftClientReplyTone } from '../ai-assistant.service';
+import { AuthState } from '../auth/auth-state.service';
 import { Client, ClientService } from '../client.service';
 import { Comment, CommentService } from '../comment.service';
 import { RequestAttachment, RequestAttachmentService } from '../request-attachment.service';
@@ -17,11 +18,9 @@ import {
 
 type WorkRequestForm = WorkRequestCreateRequest;
 type CommentForm = {
-  authorName: string;
   body: string;
 };
 type AttachmentForm = {
-  uploadedBy: string;
   file: File | null;
 };
 
@@ -32,6 +31,7 @@ type AttachmentForm = {
   styleUrl: './work-requests-page.scss',
 })
 export class WorkRequestsPage {
+  protected readonly authState = inject(AuthState);
   protected readonly clients = signal<Client[]>([]);
   protected readonly workRequests = signal<WorkRequest[]>([]);
   protected readonly requestComments = signal<Comment[]>([]);
@@ -63,20 +63,20 @@ export class WorkRequestsPage {
     description: '',
     status: 'NEW',
     priority: 'MEDIUM',
-    requestedBy: '',
     dueDate: '',
   });
   protected readonly commentForm = signal<CommentForm>({
-    authorName: 'Admin',
     body: '',
   });
   protected readonly attachmentForm = signal<AttachmentForm>({
-    uploadedBy: 'Admin',
     file: null,
   });
 
   protected readonly selectedTitle = computed(
     () => this.selectedWorkRequest()?.title ?? 'New request',
+  );
+  protected readonly canEditSelected = computed(
+    () => this.authState.canManage() || this.selectedWorkRequest() === null,
   );
   protected readonly submitLabel = computed(() => {
     if (this.isSaving()) {
@@ -159,7 +159,6 @@ export class WorkRequestsPage {
       description: '',
       status: 'NEW',
       priority: 'MEDIUM',
-      requestedBy: '',
       dueDate: '',
     });
   }
@@ -174,7 +173,6 @@ export class WorkRequestsPage {
       description: workRequest.description ?? '',
       status: workRequest.status,
       priority: workRequest.priority,
-      requestedBy: workRequest.requestedBy ?? '',
       dueDate: workRequest.dueDate ?? '',
     });
   }
@@ -273,7 +271,6 @@ export class WorkRequestsPage {
           description: workRequest.description ?? '',
           status: workRequest.status,
           priority: workRequest.priority,
-          requestedBy: workRequest.requestedBy ?? '',
           dueDate: workRequest.dueDate ?? '',
         });
         this.keepActiveFiltersAligned(workRequest);
@@ -357,13 +354,6 @@ export class WorkRequestsPage {
     }));
   }
 
-  protected updateAttachmentUploader(value: string): void {
-    this.attachmentForm.update((form) => ({
-      ...form,
-      uploadedBy: value,
-    }));
-  }
-
   protected updateAttachmentFile(event: Event): void {
     const input = event.target as HTMLInputElement;
 
@@ -375,15 +365,9 @@ export class WorkRequestsPage {
 
   protected addComment(): void {
     const selected = this.selectedWorkRequest();
-    const authorName = this.commentForm().authorName.trim();
     const body = this.commentForm().body.trim();
 
     if (!selected) {
-      return;
-    }
-
-    if (!authorName) {
-      this.error.set('Comment author is required.');
       return;
     }
 
@@ -398,14 +382,12 @@ export class WorkRequestsPage {
     this.commentService.create({
       workRequestId: selected.id,
       projectTaskId: null,
-      authorName,
       body,
     }).subscribe({
       next: () => {
         this.isSavingComment.set(false);
         this.resetAiAssistant();
         this.commentForm.set({
-          authorName,
           body: '',
         });
         this.loadSelectedCollaboration(selected.id);
@@ -420,7 +402,6 @@ export class WorkRequestsPage {
   protected uploadAttachment(fileInput: HTMLInputElement): void {
     const selected = this.selectedWorkRequest();
     const form = this.attachmentForm();
-    const uploadedBy = form.uploadedBy.trim();
 
     if (!selected) {
       return;
@@ -434,12 +415,11 @@ export class WorkRequestsPage {
     this.isUploadingAttachment.set(true);
     this.error.set(null);
 
-    this.attachmentService.upload(selected.id, form.file, uploadedBy || null).subscribe({
+    this.attachmentService.upload(selected.id, form.file).subscribe({
       next: () => {
         this.isUploadingAttachment.set(false);
         this.resetAiAssistant();
         this.attachmentForm.set({
-          uploadedBy: uploadedBy || 'Admin',
           file: null,
         });
         fileInput.value = '';
@@ -551,7 +531,6 @@ export class WorkRequestsPage {
       description: this.emptyToNull(form.description),
       status: form.status,
       priority: form.priority,
-      requestedBy: this.emptyToNull(form.requestedBy),
       dueDate: this.emptyToNull(form.dueDate),
     };
   }
