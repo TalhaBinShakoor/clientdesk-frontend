@@ -56,6 +56,11 @@ export class WorkRequestsPage {
   protected readonly isGeneratingSummary = signal(false);
   protected readonly isDraftingReply = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly aiError = signal<string | null>(null);
+  protected readonly commentError = signal<string | null>(null);
+  protected readonly attachmentError = signal<string | null>(null);
+  protected readonly activityError = signal<string | null>(null);
 
   protected readonly form = signal<WorkRequestForm>({
     clientId: '',
@@ -144,6 +149,10 @@ export class WorkRequestsPage {
   }
 
   protected startCreate(): void {
+    this.formError.set(null);
+    this.commentError.set(null);
+    this.attachmentError.set(null);
+    this.activityError.set(null);
     this.selectedWorkRequest.set(null);
     this.requestComments.set([]);
     this.requestAttachments.set([]);
@@ -164,6 +173,10 @@ export class WorkRequestsPage {
   }
 
   protected selectWorkRequest(workRequest: WorkRequest): void {
+    this.formError.set(null);
+    this.commentError.set(null);
+    this.attachmentError.set(null);
+    this.activityError.set(null);
     this.selectedWorkRequest.set(workRequest);
     this.resetAiAssistant();
     this.loadSelectedCollaboration(workRequest.id);
@@ -186,7 +199,7 @@ export class WorkRequestsPage {
 
     this.isGeneratingSummary.set(true);
     this.aiCopyMessage.set('');
-    this.error.set(null);
+    this.aiError.set(null);
 
     this.aiAssistantService.summarizeRequestThread(selected.id).subscribe({
       next: (response) => {
@@ -194,7 +207,7 @@ export class WorkRequestsPage {
         this.isGeneratingSummary.set(false);
       },
       error: () => {
-        this.error.set('AI summary could not be generated.');
+        this.aiError.set('AI summary could not be generated.');
         this.isGeneratingSummary.set(false);
       },
     });
@@ -209,7 +222,7 @@ export class WorkRequestsPage {
 
     this.isDraftingReply.set(true);
     this.aiCopyMessage.set('');
-    this.error.set(null);
+    this.aiError.set(null);
 
     this.aiAssistantService.draftClientReply(selected.id, this.aiTone()).subscribe({
       next: (response) => {
@@ -217,7 +230,7 @@ export class WorkRequestsPage {
         this.isDraftingReply.set(false);
       },
       error: () => {
-        this.error.set('AI reply draft could not be generated.');
+        this.aiError.set('AI reply draft could not be generated.');
         this.isDraftingReply.set(false);
       },
     });
@@ -239,7 +252,7 @@ export class WorkRequestsPage {
       await navigator.clipboard.writeText(draft);
       this.aiCopyMessage.set('Draft copied.');
     } catch {
-      this.error.set('Draft could not be copied.');
+      this.aiError.set('Draft could not be copied.');
     }
   }
 
@@ -248,12 +261,12 @@ export class WorkRequestsPage {
     const validationError = this.validateRequest(request);
 
     if (validationError) {
-      this.error.set(validationError);
+      this.formError.set(validationError);
       return;
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     const selected = this.selectedWorkRequest();
     const save = selected
@@ -278,7 +291,7 @@ export class WorkRequestsPage {
         this.loadSelectedCollaboration(workRequest.id);
       },
       error: () => {
-        this.error.set('Request could not be saved.');
+        this.formError.set('Request could not be saved.');
         this.isSaving.set(false);
       },
     });
@@ -292,7 +305,7 @@ export class WorkRequestsPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.workRequestService.updateStatus(selected.id, status).subscribe({
       next: (workRequest) => {
@@ -305,7 +318,7 @@ export class WorkRequestsPage {
         this.loadSelectedCollaboration(workRequest.id);
       },
       error: () => {
-        this.error.set('Request status could not be updated.');
+        this.formError.set('Request status could not be updated.');
         this.isSaving.set(false);
       },
     });
@@ -325,7 +338,7 @@ export class WorkRequestsPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.workRequestService.delete(selected.id).subscribe({
       next: () => {
@@ -334,7 +347,7 @@ export class WorkRequestsPage {
         this.loadWorkRequests();
       },
       error: () => {
-        this.error.set('Request could not be deleted.');
+        this.formError.set('Request could not be deleted.');
         this.isSaving.set(false);
       },
     });
@@ -348,6 +361,7 @@ export class WorkRequestsPage {
   }
 
   protected updateCommentField<K extends keyof CommentForm>(field: K, value: CommentForm[K]): void {
+    this.commentError.set(null);
     this.commentForm.update((form) => ({
       ...form,
       [field]: value,
@@ -357,6 +371,7 @@ export class WorkRequestsPage {
   protected updateAttachmentFile(event: Event): void {
     const input = event.target as HTMLInputElement;
 
+    this.attachmentError.set(null);
     this.attachmentForm.update((form) => ({
       ...form,
       file: input.files?.[0] ?? null,
@@ -372,12 +387,12 @@ export class WorkRequestsPage {
     }
 
     if (!body) {
-      this.error.set('Comment body is required.');
+      this.commentError.set('Comment body is required.');
       return;
     }
 
     this.isSavingComment.set(true);
-    this.error.set(null);
+    this.commentError.set(null);
 
     this.commentService.create({
       workRequestId: selected.id,
@@ -393,7 +408,7 @@ export class WorkRequestsPage {
         this.loadSelectedCollaboration(selected.id);
       },
       error: () => {
-        this.error.set('Comment could not be saved.');
+        this.commentError.set('Comment could not be saved.');
         this.isSavingComment.set(false);
       },
     });
@@ -408,12 +423,12 @@ export class WorkRequestsPage {
     }
 
     if (!form.file) {
-      this.error.set('Choose a file to upload.');
+      this.attachmentError.set('Choose a file to upload.');
       return;
     }
 
     this.isUploadingAttachment.set(true);
-    this.error.set(null);
+    this.attachmentError.set(null);
 
     this.attachmentService.upload(selected.id, form.file).subscribe({
       next: () => {
@@ -426,7 +441,7 @@ export class WorkRequestsPage {
         this.loadSelectedCollaboration(selected.id);
       },
       error: () => {
-        this.error.set('File could not be uploaded.');
+        this.attachmentError.set('File could not be uploaded.');
         this.isUploadingAttachment.set(false);
       },
     });
@@ -594,6 +609,8 @@ export class WorkRequestsPage {
 
   private loadSelectedCollaboration(workRequestId: string): void {
     this.isLoadingCollaboration.set(true);
+    this.commentError.set(null);
+    this.activityError.set(null);
     this.loadSelectedAttachments(workRequestId);
 
     this.commentService.findAll({ workRequestId }).subscribe({
@@ -602,19 +619,20 @@ export class WorkRequestsPage {
         this.isLoadingCollaboration.set(false);
       },
       error: () => {
-        this.error.set('Request comments could not be loaded.');
+        this.commentError.set('Request comments could not be loaded.');
         this.isLoadingCollaboration.set(false);
       },
     });
 
     this.activityEventService.findForWorkRequest(workRequestId).subscribe({
       next: (activityEvents) => this.activityEvents.set(activityEvents),
-      error: () => this.error.set('Request activity could not be loaded.'),
+      error: () => this.activityError.set('Request activity could not be loaded.'),
     });
   }
 
   private loadSelectedAttachments(workRequestId: string): void {
     this.isLoadingAttachments.set(true);
+    this.attachmentError.set(null);
 
     this.attachmentService.findForWorkRequest(workRequestId).subscribe({
       next: (attachments) => {
@@ -622,13 +640,14 @@ export class WorkRequestsPage {
         this.isLoadingAttachments.set(false);
       },
       error: () => {
-        this.error.set('Request files could not be loaded.');
+        this.attachmentError.set('Request files could not be loaded.');
         this.isLoadingAttachments.set(false);
       },
     });
   }
 
   private resetAiAssistant(): void {
+    this.aiError.set(null);
     this.aiSummary.set('');
     this.aiDraft.set('');
     this.aiTone.set('professional');

@@ -51,6 +51,7 @@ export class QuotesPage {
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly formError = signal<string | null>(null);
 
   protected readonly form = signal<QuoteForm>(this.emptyForm());
   protected readonly statuses: QuoteStatus[] = ['DRAFT', 'SENT', 'APPROVED', 'DECLINED'];
@@ -133,11 +134,13 @@ export class QuotesPage {
   }
 
   protected startCreate(): void {
+    this.formError.set(null);
     this.selectedQuote.set(null);
     this.form.set(this.emptyForm(this.clients()[0]?.id ?? ''));
   }
 
   protected selectQuote(quote: Quote): void {
+    this.formError.set(null);
     this.selectedQuote.set(quote);
     this.form.set({
       clientId: quote.clientId,
@@ -162,12 +165,12 @@ export class QuotesPage {
     const validationError = this.validateRequest(request);
 
     if (validationError) {
-      this.error.set(validationError);
+      this.formError.set(validationError);
       return;
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     const selected = this.selectedQuote();
     const save = selected
@@ -183,7 +186,7 @@ export class QuotesPage {
         this.loadQuotes();
       },
       error: () => {
-        this.error.set('Quote could not be saved.');
+        this.formError.set('Quote could not be saved.');
         this.isSaving.set(false);
       },
     });
@@ -197,7 +200,7 @@ export class QuotesPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.quoteService.updateStatus(selected.id, status).subscribe({
       next: (quote) => {
@@ -208,7 +211,7 @@ export class QuotesPage {
         this.loadQuotes();
       },
       error: () => {
-        this.error.set('Quote status could not be updated.');
+        this.formError.set('Quote status could not be updated.');
         this.isSaving.set(false);
       },
     });
@@ -228,7 +231,7 @@ export class QuotesPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.quoteService.delete(selected.id).subscribe({
       next: () => {
@@ -237,7 +240,7 @@ export class QuotesPage {
         this.loadQuotes();
       },
       error: () => {
-        this.error.set('Quote could not be deleted.');
+        this.formError.set('Quote could not be deleted.');
         this.isSaving.set(false);
       },
     });

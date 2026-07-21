@@ -135,6 +135,10 @@
         }
       </div>
 
+      @if (formError()) {
+        <p class="error-message local-error" role="alert">{{ formError() }}</p>
+      }
+
       @if (selectedProjectTask() && authState.canManage()) {
         <div class="status-actions" aria-label="Status actions">
           <button type="button" class="secondary-action" (click)="updateSelectedStatus('TODO')" [disabled]="isSaving()">
@@ -263,6 +267,10 @@
               {{ isSavingComment() ? 'Adding...' : 'Add comment' }}
             </button>
           </form>
+
+          @if (commentError()) {
+            <p class="error-message local-error" role="alert">{{ commentError() }}</p>
+          }
 
           @if (isLoadingComments()) {
             <p class="muted">Loading comments...</p>

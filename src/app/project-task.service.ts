@@ -1,6 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+import { ApiPage } from './api-page';
 
 export type ProjectTaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE';
 
@@ -64,7 +67,9 @@ export class ProjectTaskService {
       params = params.set('workRequestId', filters.workRequestId);
     }
 
-    return this.http.get<ProjectTask[]>(this.apiUrl, { params });
+    return this.http
+      .get<ApiPage<ProjectTask>>(this.apiUrl, { params })
+      .pipe(map((page) => page.content));
   }
 
   create(request: ProjectTaskCreateRequest): Observable<ProjectTask> {

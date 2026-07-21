@@ -1,6 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+import { ApiPage } from './api-page';
 
 export interface RequestAttachment {
   id: string;
@@ -22,7 +25,9 @@ export class RequestAttachmentService {
   findForWorkRequest(workRequestId: string): Observable<RequestAttachment[]> {
     const params = new HttpParams().set('workRequestId', workRequestId);
 
-    return this.http.get<RequestAttachment[]>(this.apiUrl, { params });
+    return this.http
+      .get<ApiPage<RequestAttachment>>(this.apiUrl, { params })
+      .pipe(map((page) => page.content));
   }
 
   upload(workRequestId: string, file: File): Observable<RequestAttachment> {

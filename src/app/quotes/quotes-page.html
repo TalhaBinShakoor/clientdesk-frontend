@@ -120,6 +120,10 @@
         }
       </div>
 
+      @if (formError()) {
+        <p class="error-message local-error" role="alert">{{ formError() }}</p>
+      }
+
       <form (ngSubmit)="saveQuote()">
         <label>
           Client

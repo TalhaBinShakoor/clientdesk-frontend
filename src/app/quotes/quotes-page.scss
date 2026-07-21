@@ -311,6 +311,10 @@ button:not(:disabled):hover {
   font-weight: 700;
 }
 
+.local-error {
+  margin: 0 0 16px;
+}
+
 @media (max-width: 1180px) {
   .quotes-header,
   .list-heading,

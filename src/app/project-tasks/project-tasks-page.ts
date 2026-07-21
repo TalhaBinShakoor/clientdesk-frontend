@@ -39,6 +39,8 @@ export class ProjectTasksPage {
   protected readonly isLoadingComments = signal(false);
   protected readonly isSavingComment = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly commentError = signal<string | null>(null);
 
   protected readonly form = signal<ProjectTaskForm>({
     workRequestId: '',
@@ -122,6 +124,8 @@ export class ProjectTasksPage {
   }
 
   protected startCreate(): void {
+    this.formError.set(null);
+    this.commentError.set(null);
     this.selectedProjectTask.set(null);
     this.taskComments.set([]);
     this.form.set({
@@ -135,6 +139,8 @@ export class ProjectTasksPage {
   }
 
   protected selectProjectTask(projectTask: ProjectTask): void {
+    this.formError.set(null);
+    this.commentError.set(null);
     this.selectedProjectTask.set(projectTask);
     this.loadTaskComments(projectTask.id);
     this.form.set({
@@ -152,12 +158,12 @@ export class ProjectTasksPage {
     const validationError = this.validateRequest(request);
 
     if (validationError) {
-      this.error.set(validationError);
+      this.formError.set(validationError);
       return;
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     const selected = this.selectedProjectTask();
     const save = selected
@@ -181,7 +187,7 @@ export class ProjectTasksPage {
         this.loadTaskComments(projectTask.id);
       },
       error: () => {
-        this.error.set('Task could not be saved.');
+        this.formError.set('Task could not be saved.');
         this.isSaving.set(false);
       },
     });
@@ -195,7 +201,7 @@ export class ProjectTasksPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.projectTaskService.updateStatus(selected.id, status).subscribe({
       next: (projectTask) => {
@@ -207,7 +213,7 @@ export class ProjectTasksPage {
         this.loadTaskComments(projectTask.id);
       },
       error: () => {
-        this.error.set('Task status could not be updated.');
+        this.formError.set('Task status could not be updated.');
         this.isSaving.set(false);
       },
     });
@@ -227,7 +233,7 @@ export class ProjectTasksPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.projectTaskService.delete(selected.id).subscribe({
       next: () => {
@@ -236,7 +242,7 @@ export class ProjectTasksPage {
         this.loadProjectTasks();
       },
       error: () => {
-        this.error.set('Task could not be deleted.');
+        this.formError.set('Task could not be deleted.');
         this.isSaving.set(false);
       },
     });
@@ -265,12 +271,12 @@ export class ProjectTasksPage {
     }
 
     if (!body) {
-      this.error.set('Comment body is required.');
+      this.commentError.set('Comment body is required.');
       return;
     }
 
     this.isSavingComment.set(true);
-    this.error.set(null);
+    this.commentError.set(null);
 
     this.commentService.create({
       workRequestId: null,
@@ -285,7 +291,7 @@ export class ProjectTasksPage {
         this.loadTaskComments(selected.id);
       },
       error: () => {
-        this.error.set('Comment could not be saved.');
+        this.commentError.set('Comment could not be saved.');
         this.isSavingComment.set(false);
       },
     });
@@ -419,6 +425,7 @@ export class ProjectTasksPage {
 
   private loadTaskComments(projectTaskId: string): void {
     this.isLoadingComments.set(true);
+    this.commentError.set(null);
 
     this.commentService.findAll({ projectTaskId }).subscribe({
       next: (comments) => {
@@ -426,7 +433,7 @@ export class ProjectTasksPage {
         this.isLoadingComments.set(false);
       },
       error: () => {
-        this.error.set('Task comments could not be loaded.');
+        this.commentError.set('Task comments could not be loaded.');
         this.isLoadingComments.set(false);
       },
     });

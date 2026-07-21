@@ -127,6 +127,10 @@
         }
       </div>
 
+      @if (formError()) {
+        <p class="error-message local-error" role="alert">{{ formError() }}</p>
+      }
+
       @if (selectedWorkRequest() && authState.canManage()) {
         <div class="status-actions" aria-label="Status actions">
           <button type="button" class="secondary-action" (click)="updateSelectedStatus('IN_PROGRESS')" [disabled]="isSaving()">
@@ -276,6 +280,10 @@
             </button>
           </div>
 
+          @if (aiError()) {
+            <p class="error-message local-error" role="alert">{{ aiError() }}</p>
+          }
+
           <div class="ai-output-grid">
             <article class="ai-output">
               <h5>Summary</h5>
@@ -343,6 +351,10 @@
                 </button>
               </form>
 
+              @if (commentError()) {
+                <p class="error-message local-error" role="alert">{{ commentError() }}</p>
+              }
+
               @if (isLoadingCollaboration()) {
                 <p class="muted">Loading comments...</p>
               } @else if (requestComments().length === 0) {
@@ -385,6 +397,10 @@
                 </button>
               </form>
 
+              @if (attachmentError()) {
+                <p class="error-message local-error" role="alert">{{ attachmentError() }}</p>
+              }
+
               @if (isLoadingAttachments()) {
                 <p class="muted">Loading files...</p>
               } @else if (requestAttachments().length === 0) {
@@ -421,6 +437,10 @@
                 <h4>Activity</h4>
                 <span>{{ activityEvents().length }}</span>
               </div>
+
+              @if (activityError()) {
+                <p class="error-message local-error" role="alert">{{ activityError() }}</p>
+              }
 
               @if (activityEvents().length === 0) {
                 <p class="muted">No activity yet.</p>

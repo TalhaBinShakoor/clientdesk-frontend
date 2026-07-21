@@ -17,6 +17,7 @@ export class ClientsPage {
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly formError = signal<string | null>(null);
 
   protected readonly form = signal<ClientRequest>({
     companyName: '',
@@ -67,6 +68,7 @@ export class ClientsPage {
   }
 
   protected startCreate(): void {
+    this.formError.set(null);
     this.selectedClient.set(null);
     this.form.set({
       companyName: '',
@@ -79,6 +81,7 @@ export class ClientsPage {
   }
 
   protected selectClient(client: Client): void {
+    this.formError.set(null);
     this.selectedClient.set(client);
     this.form.set({
       companyName: client.companyName,
@@ -96,12 +99,12 @@ export class ClientsPage {
     const validationError = this.validateRequest(request);
 
     if (validationError) {
-      this.error.set(validationError);
+      this.formError.set(validationError);
       return;
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     const selected = this.selectedClient();
     const save = selected
@@ -123,7 +126,7 @@ export class ClientsPage {
         this.loadClients();
       },
       error: () => {
-        this.error.set('Client could not be saved.');
+        this.formError.set('Client could not be saved.');
         this.isSaving.set(false);
       },
     });
@@ -143,7 +146,7 @@ export class ClientsPage {
     }
 
     this.isSaving.set(true);
-    this.error.set(null);
+    this.formError.set(null);
 
     this.clientService.delete(selected.id).subscribe({
       next: () => {
@@ -152,7 +155,7 @@ export class ClientsPage {
         this.loadClients();
       },
       error: () => {
-        this.error.set('Client could not be deleted.');
+        this.formError.set('Client could not be deleted.');
         this.isSaving.set(false);
       },
     });

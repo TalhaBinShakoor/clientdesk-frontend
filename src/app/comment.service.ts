@@ -1,6 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+import { ApiPage } from './api-page';
 
 export interface Comment {
   id: string;
@@ -43,7 +46,9 @@ export class CommentService {
       params = params.set('projectTaskId', filters.projectTaskId);
     }
 
-    return this.http.get<Comment[]>(this.apiUrl, { params });
+    return this.http
+      .get<ApiPage<Comment>>(this.apiUrl, { params })
+      .pipe(map((page) => page.content));
   }
 
   create(request: CommentCreateRequest): Observable<Comment> {

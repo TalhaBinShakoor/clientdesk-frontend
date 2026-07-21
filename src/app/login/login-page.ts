@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -44,8 +45,13 @@ export class LoginPage {
           : '/';
         void this.router.navigateByUrl(returnUrl);
       },
-      error: () => {
-        this.error.set('Email or password is incorrect.');
+      error: (response: HttpErrorResponse) => {
+        const message = response.status === 401
+          ? 'Email or password is incorrect.'
+          : response.status === 429
+            ? 'Too many login attempts. Try again later.'
+            : 'Sign in could not be completed.';
+        this.error.set(message);
         this.isSubmitting.set(false);
       },
     });

@@ -1,6 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+import { ApiPage } from './api-page';
 
 export type WorkRequestStatus = 'NEW' | 'IN_PROGRESS' | 'WAITING_ON_CLIENT' | 'RESOLVED' | 'CLOSED';
 export type WorkRequestPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
@@ -65,7 +68,9 @@ export class WorkRequestService {
       params = params.set('clientId', filters.clientId);
     }
 
-    return this.http.get<WorkRequest[]>(this.apiUrl, { params });
+    return this.http
+      .get<ApiPage<WorkRequest>>(this.apiUrl, { params })
+      .pipe(map((page) => page.content));
   }
 
   create(request: WorkRequestCreateRequest): Observable<WorkRequest> {
