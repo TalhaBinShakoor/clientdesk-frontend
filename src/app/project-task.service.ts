@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { API_BASE_URL } from './api.config';
 import { ApiPage } from './api-page';
 
 export type ProjectTaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE';
@@ -50,7 +51,7 @@ export interface ProjectTaskFilters {
 })
 export class ProjectTaskService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/project-tasks';
+  private readonly apiUrl = `${API_BASE_URL}/project-tasks`;
 
   findAll(filters: ProjectTaskFilters = {}): Observable<ProjectTask[]> {
     let params = new HttpParams();

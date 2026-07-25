@@ -2,8 +2,9 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { API_BASE_URL } from '../api.config';
 import { AuthState } from './auth-state.service';
-import { API_BASE_URL, authInterceptor } from './auth.interceptor';
+import { authInterceptor } from './auth.interceptor';
 import { SecurityTokenStore } from './security-token.service';
 
 describe('authInterceptor', () => {

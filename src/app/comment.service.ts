@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { API_BASE_URL } from './api.config';
 import { ApiPage } from './api-page';
 
 export interface Comment {
@@ -33,7 +34,7 @@ export interface CommentFilters {
 })
 export class CommentService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/comments';
+  private readonly apiUrl = `${API_BASE_URL}/comments`;
 
   findAll(filters: CommentFilters): Observable<Comment[]> {
     let params = new HttpParams();

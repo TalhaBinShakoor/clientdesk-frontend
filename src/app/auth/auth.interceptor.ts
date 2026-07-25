@@ -2,10 +2,9 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
+import { API_BASE_URL } from '../api.config';
 import { AuthState } from './auth-state.service';
 import { SecurityTokenStore } from './security-token.service';
-
-export const API_BASE_URL = 'http://localhost:8080/api';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 

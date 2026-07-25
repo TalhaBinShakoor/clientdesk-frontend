@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { API_BASE_URL } from './api.config';
 import { ApiPage } from './api-page';
 
 export type QuoteStatus = 'DRAFT' | 'SENT' | 'APPROVED' | 'DECLINED';
@@ -79,7 +80,7 @@ export interface QuoteFilters {
 })
 export class QuoteService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/quotes';
+  private readonly apiUrl = `${API_BASE_URL}/quotes`;
 
   findAll(filters: QuoteFilters = {}): Observable<Quote[]> {
     let params = new HttpParams();

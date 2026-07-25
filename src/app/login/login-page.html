@@ -47,17 +47,5 @@
         {{ isSubmitting() ? 'Signing in...' : 'Sign in' }}
       </button>
     </form>
-
-    <section class="demo-accounts" aria-label="Demo accounts">
-      <div>
-        <strong>Demo accounts</strong>
-        <small>Password: password</small>
-      </div>
-      <div class="account-options">
-        <button type="button" (click)="selectDemoAccount('admin@clientdesk.test')">Admin</button>
-        <button type="button" (click)="selectDemoAccount('team@clientdesk.test')">Team member</button>
-        <button type="button" (click)="selectDemoAccount('client@clientdesk.test')">Client</button>
-      </div>
-    </section>
   </section>
 </main>

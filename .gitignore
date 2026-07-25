@@ -39,6 +39,12 @@ testem.log
 /typings
 __screenshots__/
 
+# Local deployment secrets and platform metadata
+.env
+.env.*
+!.env.example
+.vercel
+
 # System files
 .DS_Store
 Thumbs.db

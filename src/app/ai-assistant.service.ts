@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { API_BASE_URL } from './api.config';
+
 export interface AiAssistantResponse {
   content: string;
 }
@@ -13,7 +15,7 @@ export type DraftClientReplyTone = 'professional' | 'friendly';
 })
 export class AiAssistantService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/ai-assistant';
+  private readonly apiUrl = `${API_BASE_URL}/ai-assistant`;
 
   summarizeRequestThread(workRequestId: string): Observable<AiAssistantResponse> {
     return this.http.get<AiAssistantResponse>(

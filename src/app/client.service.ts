@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { API_BASE_URL } from './api.config';
 import { ApiPage } from './api-page';
 
 export type ClientStatus = 'ACTIVE' | 'INACTIVE' | 'LEAD';
@@ -33,7 +34,7 @@ export interface ClientRequest {
 })
 export class ClientService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/clients';
+  private readonly apiUrl = `${API_BASE_URL}/clients`;
 
   findAll(): Observable<Client[]> {
     return this.http.get<ApiPage<Client>>(this.apiUrl).pipe(map((page) => page.content));

@@ -43,10 +43,12 @@ describe('LoginPage', () => {
     responseStatus = status;
     const fixture = TestBed.createComponent(LoginPage);
     const page = fixture.componentInstance as unknown as {
+      email: { set: (value: string) => void };
       password: { set: (value: string) => void };
       login: () => void;
     };
 
+    page.email.set('reviewer@clientdesk.test');
     page.password.set('wrong-password');
     page.login();
     fixture.detectChanges();

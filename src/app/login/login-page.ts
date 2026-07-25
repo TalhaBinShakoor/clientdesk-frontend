@@ -12,7 +12,7 @@ import { AuthService } from '../auth/auth.service';
   styleUrl: './login-page.scss',
 })
 export class LoginPage {
-  protected readonly email = signal('admin@clientdesk.test');
+  protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly isSubmitting = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -20,11 +20,6 @@ export class LoginPage {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-
-  protected selectDemoAccount(email: string): void {
-    this.email.set(email);
-    this.error.set(null);
-  }
 
   protected login(): void {
     const email = this.email().trim();

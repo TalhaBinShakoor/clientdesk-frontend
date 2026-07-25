@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { API_BASE_URL } from './api.config';
 import { ApiPage } from './api-page';
 
 export type ActivityEventType =
@@ -29,7 +30,7 @@ export interface ActivityEvent {
 })
 export class ActivityEventService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/activity-events';
+  private readonly apiUrl = `${API_BASE_URL}/activity-events`;
 
   findForWorkRequest(workRequestId: string): Observable<ActivityEvent[]> {
     const params = new HttpParams().set('workRequestId', workRequestId);

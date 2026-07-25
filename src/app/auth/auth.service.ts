@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
 
-import { API_BASE_URL } from './auth.interceptor';
+import { API_BASE_URL } from '../api.config';
 import { AuthUser, CsrfResponse, LoginCredentials } from './auth.models';
 import { AuthState } from './auth-state.service';
 import { SecurityTokenStore } from './security-token.service';

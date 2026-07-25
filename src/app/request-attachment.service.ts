@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
+import { API_BASE_URL } from './api.config';
 import { ApiPage } from './api-page';
 
 export interface RequestAttachment {
@@ -20,7 +21,7 @@ export interface RequestAttachment {
 })
 export class RequestAttachmentService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/request-attachments';
+  private readonly apiUrl = `${API_BASE_URL}/request-attachments`;
 
   findForWorkRequest(workRequestId: string): Observable<RequestAttachment[]> {
     const params = new HttpParams().set('workRequestId', workRequestId);
