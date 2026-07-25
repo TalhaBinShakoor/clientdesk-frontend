@@ -1,34 +1,3 @@
-const backendOriginValue = process.env.CLIENTDESK_BACKEND_ORIGIN;
-
-if (!backendOriginValue) {
-  throw new Error(
-    'CLIENTDESK_BACKEND_ORIGIN must be set to the HTTPS origin of the backend.'
-  );
-}
-
-let backendOriginUrl;
-
-try {
-  backendOriginUrl = new URL(backendOriginValue);
-} catch {
-  throw new Error('CLIENTDESK_BACKEND_ORIGIN must be a valid URL.');
-}
-
-if (
-  backendOriginUrl.protocol !== 'https:' ||
-  backendOriginUrl.username ||
-  backendOriginUrl.password ||
-  backendOriginUrl.pathname !== '/' ||
-  backendOriginUrl.search ||
-  backendOriginUrl.hash
-) {
-  throw new Error(
-    'CLIENTDESK_BACKEND_ORIGIN must be an HTTPS origin without credentials, a path, a query, or a fragment.'
-  );
-}
-
-const backendOrigin = backendOriginUrl.origin;
-
 export const config = {
   framework: 'angular',
   buildCommand: 'npm run build',
@@ -67,7 +36,7 @@ export const config = {
   rewrites: [
     {
       source: '/api/(.*)',
-      destination: `${backendOrigin}/api/$1`,
+      destination: 'https://clientdesk-backend.onrender.com/api/$1',
     },
     {
       source: '/(.*)',
