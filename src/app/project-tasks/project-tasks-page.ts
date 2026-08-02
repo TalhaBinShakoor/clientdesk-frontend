@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 
 import { AuthState } from '../auth/auth-state.service';
 import { Comment, CommentService } from '../comment.service';
+import { ConfirmationDialog } from '../shared/confirmation-dialog/confirmation-dialog';
 import {
   ProjectTask,
   ProjectTaskCreateRequest,
@@ -19,7 +20,7 @@ type CommentForm = {
 
 @Component({
   selector: 'app-project-tasks-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ConfirmationDialog],
   templateUrl: './project-tasks-page.html',
   styleUrl: './project-tasks-page.scss',
 })
@@ -41,6 +42,7 @@ export class ProjectTasksPage {
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly commentError = signal<string | null>(null);
+  protected readonly isDeleteConfirmationOpen = signal(false);
 
   protected readonly form = signal<ProjectTaskForm>({
     workRequestId: '',
@@ -58,6 +60,9 @@ export class ProjectTasksPage {
 
   protected readonly selectedTitle = computed(
     () => this.selectedProjectTask()?.title ?? 'New task',
+  );
+  protected readonly deleteConfirmationMessage = computed(
+    () => `Delete “${this.selectedProjectTask()?.title ?? 'this task'}”? This action cannot be undone.`,
   );
   protected readonly submitLabel = computed(() => {
     if (this.isSaving()) {
@@ -219,19 +224,25 @@ export class ProjectTasksPage {
     });
   }
 
+  protected requestProjectTaskDeletion(): void {
+    if (this.selectedProjectTask()) {
+      this.isDeleteConfirmationOpen.set(true);
+    }
+  }
+
+  protected cancelProjectTaskDeletion(): void {
+    this.isDeleteConfirmationOpen.set(false);
+  }
+
   protected deleteSelectedProjectTask(): void {
     const selected = this.selectedProjectTask();
 
     if (!selected) {
+      this.isDeleteConfirmationOpen.set(false);
       return;
     }
 
-    const confirmed = window.confirm(`Delete ${selected.title}? This cannot be undone.`);
-
-    if (!confirmed) {
-      return;
-    }
-
+    this.isDeleteConfirmationOpen.set(false);
     this.isSaving.set(true);
     this.formError.set(null);
 

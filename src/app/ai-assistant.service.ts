@@ -6,8 +6,10 @@ import { API_BASE_URL } from './api.config';
 
 export interface AiAssistantResponse {
   content: string;
+  source: AiAssistantSource;
 }
 
+export type AiAssistantSource = 'OPENAI' | 'LOCAL_FALLBACK';
 export type DraftClientReplyTone = 'professional' | 'friendly';
 
 @Injectable({

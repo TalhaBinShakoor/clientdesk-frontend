@@ -77,6 +77,11 @@ h3 {
   padding: 22px;
 }
 
+.task-board {
+  container-name: task-board;
+  container-type: inline-size;
+}
+
 .board-columns {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -360,13 +365,46 @@ button:not(:disabled):hover {
   margin: 0 0 16px;
 }
 
+.read-only-notice,
+.read-only-empty {
+  margin-top: 20px;
+  border: 1px solid #a9c2f5;
+  border-left: 4px solid #246bfe;
+  border-radius: 8px;
+  background: #eaf1ff;
+  color: #1f55c7;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+.read-only-empty {
+  display: grid;
+  gap: 4px;
+}
+
+.read-only-empty strong {
+  color: #154fc2;
+}
+
+.read-only-empty p {
+  color: #344256;
+}
+
+@container task-board (max-width: 760px) {
+  .board-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container task-board (max-width: 520px) {
+  .board-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1180px) {
   .workspace {
     grid-template-columns: 1fr;
-  }
-
-  .board-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

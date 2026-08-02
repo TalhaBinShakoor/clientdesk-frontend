@@ -8,3 +8,41 @@ body {
   overflow-x: hidden;
   background: #f4f6fa;
 }
+
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  border-color: #b9c3d0;
+  background: #edf0f4;
+  color: #526173;
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: #526173;
+}
+
+input:disabled:hover,
+select:disabled:hover,
+textarea:disabled:hover {
+  border-color: #b9c3d0;
+  background: #edf0f4;
+}
+
+input[readonly],
+textarea[readonly] {
+  border-color: #b9c3d0;
+  background: #edf0f4;
+  color: #526173;
+  cursor: text;
+  opacity: 1;
+  -webkit-text-fill-color: #526173;
+}

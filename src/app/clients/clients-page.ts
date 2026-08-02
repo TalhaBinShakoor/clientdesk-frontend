@@ -3,10 +3,11 @@ import { FormsModule } from '@angular/forms';
 
 import { AuthState } from '../auth/auth-state.service';
 import { Client, ClientRequest, ClientService, ClientStatus } from '../client.service';
+import { ConfirmationDialog } from '../shared/confirmation-dialog/confirmation-dialog';
 
 @Component({
   selector: 'app-clients-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ConfirmationDialog],
   templateUrl: './clients-page.html',
   styleUrl: './clients-page.scss',
 })
@@ -18,6 +19,7 @@ export class ClientsPage {
   protected readonly isSaving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
+  protected readonly isDeleteConfirmationOpen = signal(false);
 
   protected readonly form = signal<ClientRequest>({
     companyName: '',
@@ -30,6 +32,9 @@ export class ClientsPage {
 
   protected readonly selectedTitle = computed(
     () => this.selectedClient()?.companyName ?? 'New client',
+  );
+  protected readonly deleteConfirmationMessage = computed(
+    () => `Delete “${this.selectedClient()?.companyName ?? 'this client'}”? This action cannot be undone.`,
   );
   protected readonly submitLabel = computed(() => {
     if (this.isSaving()) {
@@ -132,19 +137,25 @@ export class ClientsPage {
     });
   }
 
+  protected requestClientDeletion(): void {
+    if (this.selectedClient()) {
+      this.isDeleteConfirmationOpen.set(true);
+    }
+  }
+
+  protected cancelClientDeletion(): void {
+    this.isDeleteConfirmationOpen.set(false);
+  }
+
   protected deleteSelectedClient(): void {
     const selected = this.selectedClient();
 
     if (!selected) {
+      this.isDeleteConfirmationOpen.set(false);
       return;
     }
 
-    const confirmed = window.confirm(`Delete ${selected.companyName}? This cannot be undone.`);
-
-    if (!confirmed) {
-      return;
-    }
-
+    this.isDeleteConfirmationOpen.set(false);
     this.isSaving.set(true);
     this.formError.set(null);
 

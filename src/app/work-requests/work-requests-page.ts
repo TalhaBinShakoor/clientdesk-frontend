@@ -2,11 +2,16 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ActivityEvent, ActivityEventService, ActivityEventType } from '../activity-event.service';
-import { AiAssistantService, DraftClientReplyTone } from '../ai-assistant.service';
+import {
+  AiAssistantService,
+  AiAssistantSource,
+  DraftClientReplyTone,
+} from '../ai-assistant.service';
 import { AuthState } from '../auth/auth-state.service';
 import { Client, ClientService } from '../client.service';
 import { Comment, CommentService } from '../comment.service';
 import { RequestAttachment, RequestAttachmentService } from '../request-attachment.service';
+import { ConfirmationDialog } from '../shared/confirmation-dialog/confirmation-dialog';
 import {
   WorkRequest,
   WorkRequestCreateRequest,
@@ -26,7 +31,7 @@ type AttachmentForm = {
 
 @Component({
   selector: 'app-work-requests-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ConfirmationDialog],
   templateUrl: './work-requests-page.html',
   styleUrl: './work-requests-page.scss',
 })
@@ -39,7 +44,9 @@ export class WorkRequestsPage {
   protected readonly activityEvents = signal<ActivityEvent[]>([]);
   protected readonly selectedWorkRequest = signal<WorkRequest | null>(null);
   protected readonly aiSummary = signal('');
+  protected readonly aiSummarySource = signal<AiAssistantSource | null>(null);
   protected readonly aiDraft = signal('');
+  protected readonly aiDraftSource = signal<AiAssistantSource | null>(null);
   protected readonly aiTone = signal<DraftClientReplyTone>('professional');
   protected readonly aiCopyMessage = signal('');
   protected readonly filters = signal<WorkRequestFilters>({
@@ -57,6 +64,7 @@ export class WorkRequestsPage {
   protected readonly isDraftingReply = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
+  protected readonly isDeleteConfirmationOpen = signal(false);
   protected readonly aiError = signal<string | null>(null);
   protected readonly commentError = signal<string | null>(null);
   protected readonly attachmentError = signal<string | null>(null);
@@ -79,6 +87,9 @@ export class WorkRequestsPage {
 
   protected readonly selectedTitle = computed(
     () => this.selectedWorkRequest()?.title ?? 'New request',
+  );
+  protected readonly deleteConfirmationMessage = computed(
+    () => `Delete “${this.selectedWorkRequest()?.title ?? 'this request'}”? This action cannot be undone.`,
   );
   protected readonly canEditSelected = computed(
     () => this.authState.canManage() || this.selectedWorkRequest() === null,
@@ -204,6 +215,7 @@ export class WorkRequestsPage {
     this.aiAssistantService.summarizeRequestThread(selected.id).subscribe({
       next: (response) => {
         this.aiSummary.set(response.content);
+        this.aiSummarySource.set(response.source);
         this.isGeneratingSummary.set(false);
       },
       error: () => {
@@ -227,6 +239,7 @@ export class WorkRequestsPage {
     this.aiAssistantService.draftClientReply(selected.id, this.aiTone()).subscribe({
       next: (response) => {
         this.aiDraft.set(response.content);
+        this.aiDraftSource.set(response.source);
         this.isDraftingReply.set(false);
       },
       error: () => {
@@ -239,6 +252,10 @@ export class WorkRequestsPage {
   protected updateAiTone(tone: DraftClientReplyTone): void {
     this.aiTone.set(tone);
     this.aiCopyMessage.set('');
+  }
+
+  protected aiSourceLabel(source: AiAssistantSource): string {
+    return source === 'OPENAI' ? 'OpenAI generated' : 'Local fallback';
   }
 
   protected async copyAiDraft(): Promise<void> {
@@ -324,19 +341,25 @@ export class WorkRequestsPage {
     });
   }
 
+  protected requestWorkRequestDeletion(): void {
+    if (this.selectedWorkRequest()) {
+      this.isDeleteConfirmationOpen.set(true);
+    }
+  }
+
+  protected cancelWorkRequestDeletion(): void {
+    this.isDeleteConfirmationOpen.set(false);
+  }
+
   protected deleteSelectedWorkRequest(): void {
     const selected = this.selectedWorkRequest();
 
     if (!selected) {
+      this.isDeleteConfirmationOpen.set(false);
       return;
     }
 
-    const confirmed = window.confirm(`Delete ${selected.title}? This cannot be undone.`);
-
-    if (!confirmed) {
-      return;
-    }
-
+    this.isDeleteConfirmationOpen.set(false);
     this.isSaving.set(true);
     this.formError.set(null);
 
@@ -544,7 +567,7 @@ export class WorkRequestsPage {
       clientId: form.clientId,
       title: form.title.trim(),
       description: this.emptyToNull(form.description),
-      status: form.status,
+      status: this.authState.canManage() ? form.status : 'NEW',
       priority: form.priority,
       dueDate: this.emptyToNull(form.dueDate),
     };
@@ -649,7 +672,9 @@ export class WorkRequestsPage {
   private resetAiAssistant(): void {
     this.aiError.set(null);
     this.aiSummary.set('');
+    this.aiSummarySource.set(null);
     this.aiDraft.set('');
+    this.aiDraftSource.set(null);
     this.aiTone.set('professional');
     this.aiCopyMessage.set('');
     this.isGeneratingSummary.set(false);

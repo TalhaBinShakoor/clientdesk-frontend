@@ -60,7 +60,7 @@
           <button
             type="button"
             class="danger-action"
-            (click)="deleteSelectedClient()"
+            (click)="requestClientDeletion()"
             [disabled]="isSaving()"
           >
             Delete
@@ -152,3 +152,12 @@
     </section>
   </div>
 </section>
+
+<app-confirmation-dialog
+  [open]="isDeleteConfirmationOpen()"
+  title="Delete client?"
+  [message]="deleteConfirmationMessage()"
+  confirmLabel="Delete client"
+  (confirmed)="deleteSelectedClient()"
+  (cancelled)="cancelClientDeletion()"
+/>

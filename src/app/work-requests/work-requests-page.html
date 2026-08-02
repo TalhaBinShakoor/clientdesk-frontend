@@ -119,7 +119,7 @@
           <button
             type="button"
             class="danger-action"
-            (click)="deleteSelectedWorkRequest()"
+            (click)="requestWorkRequestDeletion()"
             [disabled]="isSaving()"
           >
             Delete
@@ -177,24 +177,31 @@
           />
         </label>
 
-        <label>
-          Status
-          <select
-            name="status"
-            [disabled]="!canEditSelected()"
-            [ngModel]="form().status"
-            (ngModelChange)="updateField('status', $event)"
-          >
-            <option value="NEW">New</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="WAITING_ON_CLIENT">Waiting on client</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="CLOSED">Closed</option>
-          </select>
-        </label>
+        @if (authState.canManage() || selectedWorkRequest()) {
+          <label>
+            Status
+            <select
+              name="status"
+              [disabled]="!canEditSelected()"
+              [ngModel]="form().status"
+              (ngModelChange)="updateField('status', $event)"
+            >
+              <option value="NEW">New</option>
+              <option value="IN_PROGRESS">In progress</option>
+              <option value="WAITING_ON_CLIENT">Waiting on client</option>
+              <option value="RESOLVED">Resolved</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+          </label>
+        } @else {
+          <div class="request-intake-note wide" role="note">
+            <strong>Status: New</strong>
+            <span>Your request will begin as New so the delivery team can review and triage it.</span>
+          </div>
+        }
 
         <label>
-          Priority
+          {{ authState.canManage() ? 'Priority' : 'Requested priority' }}
           <select
             name="priority"
             [disabled]="!canEditSelected()"
@@ -209,7 +216,7 @@
         </label>
 
         <label>
-          Due date
+          {{ authState.canManage() ? 'Due date' : 'Requested due date' }}
           <input
             name="dueDate"
             type="text"
@@ -286,7 +293,14 @@
 
           <div class="ai-output-grid">
             <article class="ai-output">
-              <h5>Summary</h5>
+              <header>
+                <h5>Summary</h5>
+                @if (aiSummarySource(); as source) {
+                  <span class="ai-source-badge" [class.local-fallback]="source === 'LOCAL_FALLBACK'">
+                    {{ aiSourceLabel(source) }}
+                  </span>
+                }
+              </header>
               @if (isGeneratingSummary()) {
                 <p class="muted">Generating summary...</p>
               } @else if (aiSummary()) {
@@ -298,7 +312,14 @@
 
             <article class="ai-output">
               <header>
-                <h5>Reply draft</h5>
+                <div class="ai-output-title">
+                  <h5>Reply draft</h5>
+                  @if (aiDraftSource(); as source) {
+                    <span class="ai-source-badge" [class.local-fallback]="source === 'LOCAL_FALLBACK'">
+                      {{ aiSourceLabel(source) }}
+                    </span>
+                  }
+                </div>
                 <button
                   type="button"
                   class="secondary-action"
@@ -470,3 +491,12 @@
     </section>
   </div>
 </section>
+
+<app-confirmation-dialog
+  [open]="isDeleteConfirmationOpen()"
+  title="Delete request?"
+  [message]="deleteConfirmationMessage()"
+  confirmLabel="Delete request"
+  (confirmed)="deleteSelectedWorkRequest()"
+  (cancelled)="cancelWorkRequestDeletion()"
+/>

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 
 import { AuthState } from '../auth/auth-state.service';
 import { Client, ClientService } from '../client.service';
+import { ConfirmationDialog } from '../shared/confirmation-dialog/confirmation-dialog';
 import {
   Quote,
   QuoteCreateRequest,
@@ -16,6 +17,11 @@ type QuoteFormLineItem = {
   description: string;
   quantity: string | number;
   unitPrice: string | number;
+};
+
+type RemovedQuoteLineItem = {
+  lineItem: QuoteFormLineItem;
+  index: number;
 };
 
 type QuoteForm = {
@@ -33,7 +39,7 @@ type QuoteForm = {
 
 @Component({
   selector: 'app-quotes-page',
-  imports: [FormsModule],
+  imports: [FormsModule, ConfirmationDialog],
   templateUrl: './quotes-page.html',
   styleUrl: './quotes-page.scss',
 })
@@ -52,11 +58,16 @@ export class QuotesPage {
   protected readonly isSaving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
+  protected readonly isDeleteConfirmationOpen = signal(false);
+  protected readonly removedLineItem = signal<RemovedQuoteLineItem | null>(null);
 
   protected readonly form = signal<QuoteForm>(this.emptyForm());
   protected readonly statuses: QuoteStatus[] = ['DRAFT', 'SENT', 'APPROVED', 'DECLINED'];
 
   protected readonly selectedTitle = computed(() => this.selectedQuote()?.title ?? 'New quote');
+  protected readonly deleteConfirmationMessage = computed(
+    () => `Delete “${this.selectedQuote()?.quoteNumber ?? 'this quote'}”? This action cannot be undone.`,
+  );
   protected readonly submitLabel = computed(() => {
     if (this.isSaving()) {
       return this.selectedQuote() ? 'Updating...' : 'Creating...';
@@ -135,12 +146,14 @@ export class QuotesPage {
 
   protected startCreate(): void {
     this.formError.set(null);
+    this.removedLineItem.set(null);
     this.selectedQuote.set(null);
     this.form.set(this.emptyForm(this.clients()[0]?.id ?? ''));
   }
 
   protected selectQuote(quote: Quote): void {
     this.formError.set(null);
+    this.removedLineItem.set(null);
     this.selectedQuote.set(quote);
     this.form.set({
       clientId: quote.clientId,
@@ -180,6 +193,7 @@ export class QuotesPage {
     save.subscribe({
       next: (quote) => {
         this.isSaving.set(false);
+        this.removedLineItem.set(null);
         this.selectedQuote.set(quote);
         this.form.set(this.toForm(quote));
         this.keepActiveFiltersAligned(quote);
@@ -205,6 +219,7 @@ export class QuotesPage {
     this.quoteService.updateStatus(selected.id, status).subscribe({
       next: (quote) => {
         this.isSaving.set(false);
+        this.removedLineItem.set(null);
         this.selectedQuote.set(quote);
         this.form.set(this.toForm(quote));
         this.keepActiveFiltersAligned(quote);
@@ -217,19 +232,25 @@ export class QuotesPage {
     });
   }
 
+  protected requestQuoteDeletion(): void {
+    if (this.selectedQuote()) {
+      this.isDeleteConfirmationOpen.set(true);
+    }
+  }
+
+  protected cancelQuoteDeletion(): void {
+    this.isDeleteConfirmationOpen.set(false);
+  }
+
   protected deleteSelectedQuote(): void {
     const selected = this.selectedQuote();
 
     if (!selected) {
+      this.isDeleteConfirmationOpen.set(false);
       return;
     }
 
-    const confirmed = window.confirm(`Delete ${selected.quoteNumber}? This cannot be undone.`);
-
-    if (!confirmed) {
-      return;
-    }
-
+    this.isDeleteConfirmationOpen.set(false);
     this.isSaving.set(true);
     this.formError.set(null);
 
@@ -284,10 +305,47 @@ export class QuotesPage {
   }
 
   protected removeLineItem(index: number): void {
+    const lineItems = this.form().lineItems;
+    const lineItem = lineItems[index];
+
+    if (!lineItem || lineItems.length === 1) {
+      return;
+    }
+
+    this.removedLineItem.set({
+      lineItem: { ...lineItem },
+      index,
+    });
     this.form.update((form) => ({
       ...form,
       lineItems: form.lineItems.filter((_, lineIndex) => lineIndex !== index),
     }));
+  }
+
+  protected undoLineItemRemoval(): void {
+    const removed = this.removedLineItem();
+
+    if (!removed) {
+      return;
+    }
+
+    this.form.update((form) => {
+      const insertionIndex = Math.min(removed.index, form.lineItems.length);
+
+      return {
+        ...form,
+        lineItems: [
+          ...form.lineItems.slice(0, insertionIndex),
+          { ...removed.lineItem },
+          ...form.lineItems.slice(insertionIndex),
+        ],
+      };
+    });
+    this.removedLineItem.set(null);
+  }
+
+  protected dismissLineItemRemoval(): void {
+    this.removedLineItem.set(null);
   }
 
   protected updateLineItem<K extends keyof QuoteFormLineItem>(

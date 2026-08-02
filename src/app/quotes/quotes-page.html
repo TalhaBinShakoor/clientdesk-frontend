@@ -101,18 +101,26 @@
       }
     </section>
 
-    <section class="quote-form" aria-label="Quote form">
+    <section
+      class="quote-form"
+      [attr.aria-label]="authState.canManage() ? 'Quote form' : 'Quote details'"
+    >
       <div class="form-heading">
         <div>
-          <h3>{{ selectedTitle() }}</h3>
-          <p>{{ selectedQuote() ? 'Update quote details' : 'Create a new quote' }}</p>
+          @if (authState.canManage()) {
+            <h3>{{ selectedTitle() }}</h3>
+            <p>{{ selectedQuote() ? 'Update quote details' : 'Create a new quote' }}</p>
+          } @else {
+            <h3>{{ selectedQuote()?.title || 'Quote details' }}</h3>
+            <p>{{ selectedQuote() ? 'Read-only quote details' : 'Select a quote to view its details' }}</p>
+          }
         </div>
 
         @if (selectedQuote() && authState.canDelete()) {
           <button
             type="button"
             class="danger-action"
-            (click)="deleteSelectedQuote()"
+            (click)="requestQuoteDeletion()"
             [disabled]="isSaving()"
           >
             Delete
@@ -123,6 +131,13 @@
       @if (formError()) {
         <p class="error-message local-error" role="alert">{{ formError() }}</p>
       }
+
+      @if (authState.canManage() || selectedQuote()) {
+        @if (!authState.canManage()) {
+          <p class="read-only-notice" role="note">
+            Quote details are read-only. Contact your service team if anything needs clarification.
+          </p>
+        }
 
       <form (ngSubmit)="saveQuote()">
         <label>
@@ -295,6 +310,16 @@
           }
         </div>
 
+        @if (removedLineItem()) {
+          <div class="line-item-undo wide" role="status">
+            <span>Line item removed.</span>
+            <div class="line-item-undo-actions">
+              <button type="button" class="secondary-action" (click)="undoLineItemRemoval()">Undo</button>
+              <button type="button" class="secondary-action" (click)="dismissLineItemRemoval()">Dismiss</button>
+            </div>
+          </div>
+        }
+
         <label class="wide">
           Notes
           <textarea
@@ -341,6 +366,21 @@
           </button>
         }
       </form>
+      } @else {
+        <div class="read-only-empty">
+          <strong>No quote selected</strong>
+          <p>Quotes from your service team will appear here when available.</p>
+        </div>
+      }
     </section>
   </div>
 </section>
+
+<app-confirmation-dialog
+  [open]="isDeleteConfirmationOpen()"
+  title="Delete quote?"
+  [message]="deleteConfirmationMessage()"
+  confirmLabel="Delete quote"
+  (confirmed)="deleteSelectedQuote()"
+  (cancelled)="cancelQuoteDeletion()"
+/>

@@ -65,6 +65,11 @@ h4 {
   padding: 22px;
 }
 
+.quote-form {
+  container-name: quote-form;
+  container-type: inline-size;
+}
+
 .filters {
   display: grid;
   grid-template-columns: 1fr;
@@ -169,6 +174,7 @@ textarea {
 }
 
 .line-items {
+  min-width: 0;
   display: grid;
   gap: 14px;
   border: 1px solid #dde3ec;
@@ -182,6 +188,29 @@ textarea {
   grid-template-columns: minmax(180px, 1fr) minmax(96px, 120px) minmax(120px, 150px) minmax(120px, 140px) auto;
   gap: 12px;
   align-items: end;
+}
+
+.line-item-row > * {
+  min-width: 0;
+}
+
+.line-item-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #a9c2f5;
+  border-left: 4px solid #246bfe;
+  border-radius: 8px;
+  background: #eaf1ff;
+  color: #154fc2;
+  padding: 12px 14px;
+  font-weight: 800;
+}
+
+.line-item-undo-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .line-total {
@@ -315,6 +344,58 @@ button:not(:disabled):hover {
   margin: 0 0 16px;
 }
 
+.read-only-notice,
+.read-only-empty {
+  margin-top: 20px;
+  border: 1px solid #a9c2f5;
+  border-left: 4px solid #246bfe;
+  border-radius: 8px;
+  background: #eaf1ff;
+  color: #1f55c7;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+
+.read-only-empty {
+  display: grid;
+  gap: 4px;
+}
+
+.read-only-empty strong {
+  color: #154fc2;
+}
+
+.read-only-empty p {
+  color: #344256;
+}
+
+@container quote-form (max-width: 760px) {
+  .line-item-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .icon-action {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+@container quote-form (max-width: 520px) {
+  .line-item-row {
+    grid-template-columns: 1fr;
+  }
+
+  .line-item-undo {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .line-item-undo-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (max-width: 1180px) {
   .quotes-header,
   .list-heading,
@@ -333,15 +414,6 @@ button:not(:disabled):hover {
 
   .workspace {
     grid-template-columns: 1fr;
-  }
-
-  .line-item-row {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .icon-action {
-    grid-column: 1 / -1;
-    width: 100%;
   }
 }
 

@@ -92,6 +92,11 @@ h5 {
   padding: 22px;
 }
 
+.request-form {
+  container-name: request-form;
+  container-type: inline-size;
+}
+
 .request-rows {
   display: grid;
   gap: 10px;
@@ -285,8 +290,29 @@ textarea {
   margin-bottom: 10px;
 }
 
-.ai-output > h5 {
-  margin-bottom: 10px;
+.ai-output-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-source-badge {
+  width: fit-content;
+  border-radius: 999px;
+  background: #e7f7ef;
+  color: #10764f;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ai-source-badge.local-fallback {
+  background: #eaf1ff;
+  color: #1f55c7;
 }
 
 .ai-output p {
@@ -460,6 +486,24 @@ textarea {
   grid-column: 1 / -1;
 }
 
+.request-intake-note {
+  display: grid;
+  gap: 4px;
+  border: 1px solid #a9c2f5;
+  border-left: 4px solid #246bfe;
+  border-radius: 8px;
+  background: #eaf1ff;
+  color: #1f55c7;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.request-intake-note strong {
+  color: #154fc2;
+  font-size: 14px;
+}
+
 .primary-action,
 .secondary-action,
 .danger-action {
@@ -509,6 +553,17 @@ button:not(:disabled):hover {
 
 .local-error {
   margin: 0 0 16px;
+}
+
+@container request-form (max-width: 720px) {
+  .ai-actions,
+  .ai-output-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-actions button {
+    width: 100%;
+  }
 }
 
 @media (max-width: 1100px) {
